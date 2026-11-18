@@ -17,7 +17,7 @@ void yyerror(const char* s);
 %token KW_EXPORT "export" KW_EXTERNAL KW_FEATURE "feature" KW_FROM KW_FROZEN "frozen"
 %token KW_IF KW_IMPLIES KW_INHERIT "inherit" KW_INSPECT KW_INVARIANT
 %token KW_LIKE KW_LOCAL "local" KW_LOOP KW_NOT KW_NOTE "note"
-%token KW_OBSOLETE KW_OLD KW_ONCE KW_ONLY KW_PRECURSOR "precursor"
+%token KW_OBSOLETE KW_OLD KW_ONCE "once" KW_ONLY KW_PRECURSOR "precursor"
 %token KW_REDEFINE "redefine" KW_RENAME "rename" KW_REQUIRE KW_RESCUE KW_RESULT
 %token KW_RETRY KW_SELECT "select" KW_SEPARATE KW_THEN KW_TUPLE
 %token KW_UNDEFINE "undefine" KW_UNTIL KW_VARIANT KW_VOID KW_WHEN
@@ -102,7 +102,7 @@ expression: "(" expression ")"
           | TYPE_BOOLEAN
           | feature_reference
           | feature_reference_with_parameters
-          | array_element_reference
+          | bracket_expression
           | precursor_call
           ;
 
@@ -115,9 +115,20 @@ expressions_list: expression
 feature_reference: TYPE_ID
                  | feature_reference "." TYPE_ID
                  | feature_reference_with_parameters "." TYPE_ID
-                 | array_element_reference "." TYPE_ID;
+                 | bracket_expression "." TYPE_ID;
 
-array_element_reference: feature_reference "[" expression "]";
+
+
+bracket_target:
+            feature_reference
+            | "once" TYPE_STRING 
+            | constant_value 
+            ;
+
+bracket_expression:
+            bracket_target "[" expressions_list "]"
+            ;
+
 
 feature_reference_with_parameters: feature_reference "(" expressions_list ")";
 
@@ -127,7 +138,7 @@ array_init_list: array_init
 array_init: "<<" ">>"
           | "<<" expressions_list ">>"
           | "<<" array_init_list ">>";
-
+   
 precursor_call: "precursor"
               | "precursor" "(" expressions_list ")"
               | "precursor" "{" TYPE_ID "}"
