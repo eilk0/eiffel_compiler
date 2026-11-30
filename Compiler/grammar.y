@@ -125,6 +125,8 @@ bracket_call_list: "[" expressions_list "]"
 
 bracket_target:
             feature_reference
+            | feature_reference_with_parameters
+            | "(" expression ")"
             | "once" TYPE_STRING 
             | constant_value 
             ;
