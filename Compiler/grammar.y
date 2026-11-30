@@ -103,6 +103,7 @@ expression: "(" expression ")"
           | feature_reference
           | feature_reference_with_parameters
           | bracket_expression
+          | array_init
           | precursor_call
           ;
 
@@ -118,6 +119,9 @@ feature_reference: TYPE_ID
                  | bracket_expression "." TYPE_ID;
 
 
+bracket_call_list: "[" expressions_list "]"
+            | bracket_call_list "[" expressions_list "]" 
+            ;
 
 bracket_target:
             feature_reference
@@ -126,18 +130,15 @@ bracket_target:
             ;
 
 bracket_expression:
-            bracket_target "[" expressions_list "]"
+            bracket_target bracket_call_list
             ;
 
 
 feature_reference_with_parameters: feature_reference "(" expressions_list ")";
 
-array_init_list: array_init
-               | array_init_list "," array_init;
-
 array_init: "<<" ">>"
           | "<<" expressions_list ">>"
-          | "<<" array_init_list ">>";
+          ;
    
 precursor_call: "precursor"
               | "precursor" "(" expressions_list ")"
@@ -150,12 +151,12 @@ create_instruction: "create" TYPE_ID "." TYPE_ID "(" expressions_list ")"
                   | "create" TYPE_ID "." TYPE_ID;
 
 /* Значение, которое может быть использовано в инструкции присвоения в правой части. */
-right_side_value: expression | array_init;
+right_side_value: expression;
 
                   
 /* Инструкция = команда = стейтмент = одна строчка кода.*/
 instruction: feature_reference ":=" right_side_value
-           | array_element_reference ":=" right_side_value
+           | bracket_expression ":=" right_side_value
            | KW_RESULT ":=" right_side_value
            | create_instruction
            | loop_instruction
