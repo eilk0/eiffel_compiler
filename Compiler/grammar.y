@@ -19,7 +19,7 @@ void yyerror(const char* s);
 %token KW_LIKE KW_LOCAL "local" KW_LOOP KW_NOT KW_NOTE "note"
 %token KW_OBSOLETE KW_OLD KW_ONCE "once" KW_ONLY KW_PRECURSOR "precursor"
 %token KW_REDEFINE "redefine" KW_RENAME "rename" KW_REQUIRE KW_RESCUE KW_RESULT
-%token KW_RETRY KW_SELECT "select" KW_SEPARATE KW_THEN KW_TUPLE
+%token KW_RETRY KW_SELECT "select" KW_SEPARATE KW_THEN KW_TUPLE "tuple"
 %token KW_UNDEFINE "undefine" KW_UNTIL KW_VARIANT KW_VOID KW_WHEN
 %token OP_ARRAY_INIT_OPEN "<<" OP_ARRAY_INIT_CLOSE ">>"
 
@@ -68,12 +68,14 @@ void yyerror(const char* s);
 %left "*" "/" 
 %right "^"
 %precedence KW_NOT "!" UPLUS UMINUS /* это обозначения чисто для порядка, если что */
+%precedence POSTFIX_END
+%precedence "("
 
 %%
 
 /* Грамматическая структура арифметических, булевых и бинарных операций */
-expression: "(" expression ")"
-          | expression OP_OR expression
+expression: 
+          expression OP_OR expression
           | expression OP_OR KW_ELSE expression %prec OP_OR
           | expression OP_XOR expression
           | expression OP_AND expression
@@ -100,12 +102,20 @@ expression: "(" expression ")"
           | TYPE_CHAR
           | TYPE_STRING
           | TYPE_BOOLEAN
-          | feature_reference
-          | feature_reference_with_parameters
-          | bracket_expression
+          | postfix_expression %prec POSTFIX_END
           | array_init
           | precursor_call
+          /*| manifest_tuple */
           ;
+
+
+postfix_expression:
+            TYPE_ID
+            | "(" expression ")"
+            | postfix_expression "." TYPE_ID
+            | postfix_expression "(" expressions_list ")"
+            | postfix_expression "[" expressions_list "]"
+            ;
 
           
 /* FEATURE KINDS SECTION */
@@ -113,61 +123,40 @@ expression: "(" expression ")"
 expressions_list: expression
                | expressions_list "," expression;
 
-feature_reference: TYPE_ID
-                 | feature_reference "." TYPE_ID
-                 | feature_reference_with_parameters "." TYPE_ID
-                 | bracket_expression "." TYPE_ID;
-
-
-bracket_call_list: "[" expressions_list "]"
-            | bracket_call_list "[" expressions_list "]" 
-            ;
-
-bracket_target:
-            feature_reference
-            | feature_reference_with_parameters
-            | "(" expression ")"
-            | "once" TYPE_STRING 
-            | constant_value 
-            ;
-
-bracket_expression:
-            bracket_target bracket_call_list
-            ;
-
-
-feature_reference_with_parameters: feature_reference "(" expressions_list ")";
+/*manifest_tuple:
+      "[" "]"
+    | "[" expressions_list "]"
+    ;*/
 
 array_init: "<<" ">>"
           | "<<" expressions_list ">>"
           ;
    
-precursor_call: "precursor"
+precursor_call: "precursor" %prec POSTFIX_END
               | "precursor" "(" expressions_list ")"
-              | "precursor" "{" TYPE_ID "}"
+              | "precursor" "{" TYPE_ID "}" %prec POSTFIX_END
               | "precursor" "{" TYPE_ID "}" "(" expressions_list ")"
                 ;
 
 
 create_instruction: "create" TYPE_ID "." TYPE_ID "(" expressions_list ")"
-                  | "create" TYPE_ID "." TYPE_ID;
+                  | "create" TYPE_ID "." TYPE_ID %prec POSTFIX_END
+                  ;
 
 /* Значение, которое может быть использовано в инструкции присвоения в правой части. */
 right_side_value: expression;
 
                   
 /* Инструкция = команда = стейтмент = одна строчка кода.*/
-instruction: feature_reference ":=" right_side_value
-           | bracket_expression ":=" right_side_value
+instruction: postfix_expression ":=" right_side_value
            | KW_RESULT ":=" right_side_value
            | create_instruction
            | loop_instruction
            | if_instruction
            | inspect_instruction
-           | feature_reference_with_parameters 
-           | feature_reference
+           | postfix_expression %prec POSTFIX_END
            | precursor_call
-           ; 
+           ;
 
 
 
@@ -256,7 +245,9 @@ feature_alias:
 
 /* последовательность объявлений локальных переменных неизвестной длинны. */
 variables_definition_list: field_definition
-                         | variables_definition_list ";" field_definition;
+                         | variables_definition_list ";" field_definition
+                         | variables_definition_list field_definition
+                         ;
 
 /* Объявление атрибута/локальной переменной рутины */
 field_definition: TYPE_ID ":" type;
@@ -351,8 +342,22 @@ type_list: type
             | type_list "," type
             ;
 
+tuple_type: 
+            "tuple" 
+            | "tuple" "[" tuple_type_list "]"
+            ;
+
+tuple_type_list:
+            type
+            | identifier_list ":" type
+            | type ","  tuple_type_list
+            | identifier_list ":" type ";" tuple_type_list
+            | identifier_list ":" type tuple_type_list
+            ;
+
 type: TYPE_ID
             | TYPE_ID actual_generics
+ /*           | tuple_type */
             ;
 
 
