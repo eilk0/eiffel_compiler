@@ -49,12 +49,34 @@ void yyerror(const char* s);
 %token <identifier> TYPE_ID
 %token ENDL
 
-%printer {fprintf(yyo, GRAMMAR_PRINTER_COLOR "%ld" RESET, $$);} <integer>
-%printer {fprintf(yyo, GRAMMAR_PRINTER_COLOR "%.*e" RESET, $$);} <real>
-%printer {fprintf(yyo, GRAMMAR_PRINTER_COLOR "'%c'" RESET, $$);} <character>
-%printer {fprintf(yyo, GRAMMAR_PRINTER_COLOR "\"%s\"" RESET, $$);} <string>
-%printer {if($$) fprintf(yyo, GRAMMAR_PRINTER_COLOR "TRUE" RESET); else fprintf(yyo, GRAMMAR_PRINTER_COLOR "FALSE" RESET);} <boolean>
-%printer {fprintf(yyo, GRAMMAR_PRINTER_COLOR "%s" RESET, $$);} <identifier>
+%printer {
+    fprintf(yyo, GRAMMAR_PRINTER_COLOR "%ld" RESET, $$);
+} <integer>
+
+%printer {
+    fprintf(yyo, GRAMMAR_PRINTER_COLOR "%.6e" RESET, $$);
+} <real>
+
+%printer {
+    fprintf(yyo, GRAMMAR_PRINTER_COLOR "'%c'" RESET, $$);
+} <character>
+
+%printer {
+    fprintf(yyo, GRAMMAR_PRINTER_COLOR "\"%.*s\"" RESET,
+            $$.length, $$.data);
+} <string>
+
+%printer {
+    if ($$)
+        fprintf(yyo, GRAMMAR_PRINTER_COLOR "TRUE" RESET);
+    else
+        fprintf(yyo, GRAMMAR_PRINTER_COLOR "FALSE" RESET);
+} <boolean>
+
+%printer {
+    fprintf(yyo, GRAMMAR_PRINTER_COLOR "%.*s" RESET,
+            $$.length, $$.data);
+} <identifier>
 
 %start eiffel_code
 
