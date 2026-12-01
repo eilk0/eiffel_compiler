@@ -138,6 +138,7 @@ postfix_expression:
             | "(" expression ")"
             | postfix_expression "." TYPE_ID
             | postfix_expression "(" expressions_list ")"
+            | postfix_expression "(" ")"
             | postfix_expression "[" expressions_list "]"
             ;
 
