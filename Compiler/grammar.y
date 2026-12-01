@@ -13,12 +13,12 @@ void yyerror(const char* s);
 %token KW_ACROSS KW_AGENT KW_ALIAS "alias" KW_ALL KW_AS "as"
 %token KW_ASSIGN KW_ATTRIBUTE KW_CHECK KW_CLASS "class" KW_CONVERT
 %token KW_ELSE KW_ELSEIF KW_END "end" KW_ENSURE KW_EXPANDED "expanded"
-%token KW_CREATE "create" KW_CURRENT KW_DEBUG KW_DEFERRED "deferred" KW_DO "do"
+%token KW_CREATE "create" KW_CURRENT "current" KW_DEBUG KW_DEFERRED "deferred" KW_DO "do"
 %token KW_EXPORT "export" KW_EXTERNAL KW_FEATURE "feature" KW_FROM KW_FROZEN "frozen"
 %token KW_IF KW_IMPLIES KW_INHERIT "inherit" KW_INSPECT KW_INVARIANT
 %token KW_LIKE KW_LOCAL "local" KW_LOOP KW_NOT KW_NOTE "note"
 %token KW_OBSOLETE KW_OLD KW_ONCE "once" KW_ONLY KW_PRECURSOR "precursor"
-%token KW_REDEFINE "redefine" KW_RENAME "rename" KW_REQUIRE KW_RESCUE KW_RESULT
+%token KW_REDEFINE "redefine" KW_RENAME "rename" KW_REQUIRE KW_RESCUE KW_RESULT "result"
 %token KW_RETRY KW_SELECT "select" KW_SEPARATE KW_THEN KW_TUPLE "tuple"
 %token KW_UNDEFINE "undefine" KW_UNTIL KW_VARIANT KW_VOID KW_WHEN
 %token OP_ARRAY_INIT_OPEN "<<" OP_ARRAY_INIT_CLOSE ">>"
@@ -111,6 +111,8 @@ expression:
 
 postfix_expression:
             TYPE_ID
+            | "current"
+            | "result"
             | "(" expression ")"
             | postfix_expression "." TYPE_ID
             | postfix_expression "(" expressions_list ")"
