@@ -165,6 +165,7 @@ precursor_call: "precursor" %prec POSTFIX_END
 
 
 create_instruction: "create" TYPE_ID "." TYPE_ID "(" expressions_list ")"
+                  | "create" TYPE_ID "." TYPE_ID "(" ")"
                   | "create" TYPE_ID "." TYPE_ID %prec POSTFIX_END
                   ;
 
