@@ -127,7 +127,7 @@ expression:
           | postfix_expression %prec POSTFIX_END
           | array_init
           | precursor_call
-          /*| manifest_tuple */
+          | manifest_tuple 
           ;
 
 
@@ -147,10 +147,10 @@ postfix_expression:
 expressions_list: expression
                | expressions_list "," expression;
 
-/*manifest_tuple:
-      "[" "]"
-    | "[" expressions_list "]"
-    ;*/
+manifest_tuple:
+      "[" expressions_list "]"
+    | "[" "]"
+    ;
 
 array_init: "<<" ">>"
           | "<<" expressions_list ">>"
@@ -173,7 +173,7 @@ right_side_value: expression;
                   
 /* Инструкция = команда = стейтмент = одна строчка кода.*/
 instruction: postfix_expression ":=" right_side_value
-           | KW_RESULT ":=" right_side_value
+           | "result" ":=" right_side_value
            | create_instruction
            | loop_instruction
            | if_instruction
@@ -367,21 +367,30 @@ type_list: type
             ;
 
 tuple_type: 
-            "tuple" 
-            | "tuple" "[" tuple_type_list "]"
+            "tuple" "[" tuple_type_list "]"
+            | "tuple" "[" "]"
+            | "tuple" 
             ;
 
 tuple_type_list:
+            tuple_positional_list
+            | tuple_named_list
+            ;
+
+tuple_positional_list:
             type
-            | identifier_list ":" type
-            | type ","  tuple_type_list
-            | identifier_list ":" type ";" tuple_type_list
-            | identifier_list ":" type tuple_type_list
+            | tuple_positional_list "," type
+            ;
+
+tuple_named_list:
+            field_definition
+            | tuple_named_list ";" field_definition
+            | tuple_named_list field_definition
             ;
 
 type: TYPE_ID
             | TYPE_ID actual_generics
- /*           | tuple_type */
+            | tuple_type 
             ;
 
 
