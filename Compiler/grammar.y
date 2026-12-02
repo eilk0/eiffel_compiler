@@ -169,13 +169,9 @@ create_instruction: "create" TYPE_ID "." TYPE_ID "(" expressions_list ")"
                   | "create" TYPE_ID "." TYPE_ID "(" ")"
                   | "create" TYPE_ID "." TYPE_ID %prec POSTFIX_END
                   ;
-
-/* Значение, которое может быть использовано в инструкции присвоения в правой части. */
-right_side_value: expression;
-
                   
 /* Инструкция = команда = стейтмент = одна строчка кода.*/
-instruction: postfix_expression ":=" right_side_value
+instruction: postfix_expression ":=" expression
            | create_instruction
            | loop_instruction
            | if_instruction
