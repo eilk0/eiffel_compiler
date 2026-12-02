@@ -168,6 +168,9 @@ precursor_call: "precursor" %prec POSTFIX_END
 create_instruction: "create" TYPE_ID "." TYPE_ID "(" expressions_list ")"
                   | "create" TYPE_ID "." TYPE_ID "(" ")"
                   | "create" TYPE_ID "." TYPE_ID %prec POSTFIX_END
+                  | "create" "result" "." TYPE_ID "(" expressions_list ")"
+                  | "create" "result" "." TYPE_ID "(" ")"
+                  | "create" "result" "." TYPE_ID %prec POSTFIX_END
                   ;
                   
 /* Инструкция = команда = стейтмент = одна строчка кода.*/
