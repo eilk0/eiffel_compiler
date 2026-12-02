@@ -372,7 +372,9 @@ semi_opt: %empty
         | ";";
 
 tuple_type: "tuple" "[" tuple_define_content "]"
-          | "tuple" "[" "]";
+          | "tuple" "[" "]"
+          | "tuple"
+          ;
 
 tuple_define_content: named_tuple_define_content
                     | unnamed_tuple_define_content
@@ -387,6 +389,7 @@ unnamed_tuple_define_content: type
 mixed_tuple_define_content_end_unnamed: named_tuple_define_content semi_opt type
                                       | mixed_tuple_define_content_end_unnamed "," type
                                       | mixed_tuple_define_content_end_named semi_opt type;
+
 mixed_tuple_define_content_end_named: unnamed_tuple_define_content "," TYPE_ID ":" type
                                     | mixed_tuple_define_content_end_unnamed "," TYPE_ID ":" type
                                     | mixed_tuple_define_content_end_named semi_opt TYPE_ID ":" type;
