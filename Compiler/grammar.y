@@ -122,7 +122,6 @@ expression:
           | TYPE_INT
           | TYPE_REAL
           | TYPE_CHAR
-          | TYPE_STRING
           | TYPE_BOOLEAN
           | postfix_expression %prec POSTFIX_END
           | array_init
@@ -135,6 +134,8 @@ postfix_expression:
             TYPE_ID
             | "current"
             | "result"
+            | TYPE_STRING
+            | "once" TYPE_STRING
             | "(" expression ")"
             | postfix_expression "." TYPE_ID
             | postfix_expression "(" expressions_list ")"
