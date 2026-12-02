@@ -171,6 +171,7 @@ create_instruction: "create" TYPE_ID "." TYPE_ID "(" expressions_list ")"
                   | "create" "result" "." TYPE_ID "(" expressions_list ")"
                   | "create" "result" "." TYPE_ID "(" ")"
                   | "create" "result" "." TYPE_ID %prec POSTFIX_END
+                  | "create" "result"
                   ;
                   
 /* Инструкция = команда = стейтмент = одна строчка кода.*/
