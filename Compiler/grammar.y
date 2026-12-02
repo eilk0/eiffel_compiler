@@ -185,7 +185,6 @@ instruction: postfix_expression ":=" expression
            ;
 
 
-
 /* реализация структуры: "следование". Последовательность инструкций к выполнению. */
 instruction_list: %empty
                 | instruction_list instruction
@@ -242,6 +241,16 @@ rescue_section:
             | KW_RESCUE instruction_list KW_RETRY
             ;
 
+require_section: KW_REQUIRE contract_condition_list ;
+ensure_section: KW_ENSURE contract_condition_list ;
+
+contract_condition_list: %empty
+                        | expression
+                        | TYPE_ID ":" expression
+                        | contract_condition_list expression
+                        | contract_condition_list TYPE_ID ":" expression
+                        ;
+
 /** Заголовок метода/рутины */
 
 alias_feature_name:
@@ -268,13 +277,12 @@ feature_method_local_section: "local" variables_definition_list;
 
 /* Полная структура объявления метода/рутины. */
 
-feature_method_definition: feature_method_header feature_method_body_section
+feature_method_definition: feature_method_header feature_method_body_section 
                          | feature_method_header feature_method_local_section feature_method_body_section
                          | feature_method_header "deferred" "end"
                          ;
 
 feature_method_body_section: do_end_section | once_end_section;
-
 
 /* последовательность объявлений локальных переменных неизвестной длинны. */
 variables_definition_list: field_definition
