@@ -368,31 +368,32 @@ type_list: type
             | type_list "," type
             ;
 
-tuple_type: 
-            "tuple" "[" tuple_type_list "]"
-            | "tuple" "[" "]"
-            | "tuple" 
-            ;
+semi_opt: %empty
+        | ";";
 
-tuple_type_list:
-            tuple_positional_list
-            | tuple_named_list
-            ;
+tuple_type: "tuple" "[" tuple_define_content "]"
+          | "tuple" "[" "]";
 
-tuple_positional_list:
-            type
-            | tuple_positional_list "," type
-            ;
+tuple_define_content: named_tuple_define_content
+                    | unnamed_tuple_define_content
+                    | mixed_tuple_define_content_end_named;
 
-tuple_named_list:
-            field_definition
-            | tuple_named_list ";" field_definition
-            | tuple_named_list field_definition
-            ;
+named_tuple_define_content: TYPE_ID ":" type
+                          | named_tuple_define_content semi_opt TYPE_ID ":" type;
+
+unnamed_tuple_define_content: type
+                            | unnamed_tuple_define_content "," type;
+
+mixed_tuple_define_content_end_unnamed: named_tuple_define_content semi_opt type
+                                      | mixed_tuple_define_content_end_unnamed "," type
+                                      | mixed_tuple_define_content_end_named semi_opt type;
+mixed_tuple_define_content_end_named: unnamed_tuple_define_content "," TYPE_ID ":" type
+                                    | mixed_tuple_define_content_end_unnamed "," TYPE_ID ":" type
+                                    | mixed_tuple_define_content_end_named semi_opt TYPE_ID ":" type;
 
 type: TYPE_ID
             | TYPE_ID actual_generics
-            | tuple_type 
+            | tuple_type
             ;
 
 
