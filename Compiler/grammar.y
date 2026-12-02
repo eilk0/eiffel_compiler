@@ -175,7 +175,6 @@ right_side_value: expression;
                   
 /* Инструкция = команда = стейтмент = одна строчка кода.*/
 instruction: postfix_expression ":=" right_side_value
-           | "result" ":=" right_side_value
            | create_instruction
            | loop_instruction
            | if_instruction
