@@ -11,7 +11,7 @@ void yyerror(const char* s);
 }
 
 %token KW_ACROSS KW_AGENT KW_ALIAS "alias" KW_ALL KW_AS "as"
-%token KW_ASSIGN KW_ATTRIBUTE KW_CHECK KW_CLASS "class" KW_CONVERT
+%token KW_ASSIGN KW_ATTRIBUTE KW_CHECK KW_CLASS "class" KW_CONVERT "convert"
 %token KW_ELSE KW_ELSEIF KW_END "end" KW_ENSURE KW_EXPANDED "expanded"
 %token KW_CREATE "create" KW_CURRENT "current" KW_DEBUG KW_DEFERRED "deferred" KW_DO "do"
 %token KW_EXPORT "export" KW_EXTERNAL KW_FEATURE "feature" KW_FROM KW_FROZEN "frozen"
@@ -239,12 +239,25 @@ rescue_section:
             ;
 
 /** Заголовок метода/рутины */
-feature_method_header: TYPE_ID
+
+alias_feature_name:
+    TYPE_ID "alias" TYPE_STRING "convert"
+    | TYPE_ID "alias" TYPE_STRING
+    ;
+
+feature_method_header: alias_feature_name
+                     | TYPE_ID
+                     | alias_feature_name "(" ")"
                      | TYPE_ID "(" ")"
+                     | alias_feature_name "(" variables_definition_list ")"
                      | TYPE_ID "(" variables_definition_list ")"
+                     | alias_feature_name ":" type
                      | TYPE_ID ":" type
+                     | alias_feature_name "(" ")" ":" type
                      | TYPE_ID "(" ")" ":" type
-                     | TYPE_ID "(" variables_definition_list ")" ":" type;
+                     | alias_feature_name "(" variables_definition_list ")" ":" type
+                     | TYPE_ID "(" variables_definition_list ")" ":" type
+                     ;
 
 /* Секция локальных переменных метода/рутины */
 feature_method_local_section: "local" variables_definition_list;
@@ -252,18 +265,12 @@ feature_method_local_section: "local" variables_definition_list;
 /* Полная структура объявления метода/рутины. */
 
 feature_method_definition: feature_method_header feature_method_body_section
-                         | feature_method_header feature_alias feature_method_body_section
                          | feature_method_header feature_method_local_section feature_method_body_section
-                         | feature_method_header feature_alias feature_method_local_section feature_method_body_section
                          | feature_method_header "deferred" "end"
-                         | feature_method_header feature_alias "deferred" "end"
                          ;
 
 feature_method_body_section: do_end_section | once_end_section;
 
-feature_alias:
-            "alias" TYPE_STRING 
-            ;
 
 /* последовательность объявлений локальных переменных неизвестной длинны. */
 variables_definition_list: field_definition
