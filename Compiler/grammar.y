@@ -19,7 +19,7 @@ void yyerror(const char* s);
 %token KW_LIKE KW_LOCAL "local" KW_LOOP KW_NOT KW_NOTE "note"
 %token KW_OBSOLETE KW_OLD KW_ONCE KW_ONLY KW_PRECURSOR "precursor"
 %token KW_REDEFINE "redefine" KW_RENAME "rename" KW_REQUIRE KW_RESCUE KW_RESULT
-%token KW_RETRY KW_SELECT "select" KW_SEPARATE KW_THEN KW_TUPLE
+%token KW_RETRY KW_SELECT "select" KW_SEPARATE KW_THEN KW_TUPLE "tuple"
 %token KW_UNDEFINE "undefine" KW_UNTIL KW_VARIANT KW_VOID KW_WHEN
 %token OP_ARRAY_INIT_OPEN "<<" OP_ARRAY_INIT_CLOSE ">>"
 
@@ -337,8 +337,32 @@ type_list: type
             | type_list "," type
             ;
 
+semi_opt: %empty
+        | ";";
+
+type_tuple: "tuple" "[" tuple_define_content "]"
+          | "tuple" "[" "]";
+
+tuple_define_content: named_tuple_define_content
+                    | unnamed_tuple_define_content
+                    | mixed_tuple_define_content_end_named;
+
+named_tuple_define_content: TYPE_ID ":" type
+                          | named_tuple_define_content semi_opt TYPE_ID ":" type;
+
+unnamed_tuple_define_content: type
+                            | unnamed_tuple_define_content "," type;
+
+mixed_tuple_define_content_end_unnamed: named_tuple_define_content semi_opt type
+                                      | mixed_tuple_define_content_end_unnamed "," type
+                                      | mixed_tuple_define_content_end_named semi_opt type;
+mixed_tuple_define_content_end_named: unnamed_tuple_define_content "," TYPE_ID ":" type
+                                    | mixed_tuple_define_content_end_unnamed "," TYPE_ID ":" type
+                                    | mixed_tuple_define_content_end_named semi_opt TYPE_ID ":" type;
+
 type: TYPE_ID
             | TYPE_ID actual_generics
+            | type_tuple
             ;
 
 
