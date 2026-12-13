@@ -15,7 +15,7 @@ void yyerror(const char* s);
 %token KW_ELSE KW_ELSEIF KW_END "end" KW_ENSURE KW_EXPANDED "expanded"
 %token KW_CREATE "create" KW_CURRENT "current" KW_DEBUG KW_DEFERRED "deferred" KW_DO "do"
 %token KW_EXPORT "export" KW_EXTERNAL KW_FEATURE "feature" KW_FROM KW_FROZEN "frozen"
-%token KW_IF KW_IMPLIES KW_INHERIT "inherit" KW_INSPECT KW_INVARIANT
+%token KW_IF KW_IMPLIES "implies" KW_INHERIT "inherit" KW_INSPECT KW_INVARIANT
 %token KW_LIKE KW_LOCAL "local" KW_LOOP KW_NOT KW_NOTE "note"
 %token KW_OBSOLETE KW_OLD KW_ONCE "once" KW_ONLY KW_PRECURSOR "precursor"
 %token KW_REDEFINE "redefine" KW_RENAME "rename" KW_REQUIRE KW_RESCUE KW_RESULT "result"
@@ -83,31 +83,61 @@ void yyerror(const char* s);
 /* %left и %right указывает порядкок того, как нужно обрабатывать ряд однотипных операторов. */
 /* Внутри одного %left или %right порядок не имеет никакого значения. */
 /* Порядок строк %left или %right определяет приоритет оператров: чем номер строки больше, тем больше приоритет этих операций. */
+
+/* Логические операции */
+%left "implies" /* Да он левосторонний */
 %left OP_OR OP_XOR "|"
 %left OP_AND "&"
+
+/* Операции сравнения */
 %nonassoc "=" "/=" "<" ">" "<=" ">="
+
+/* Диапазон */
+%left ".."
+
+/* Арифметические операции */
 %left "+" "-" 
 %left "*" "/" 
 %right "^"
+
+/* Унарные арифметические операции */
 %precedence KW_NOT "!" UPLUS UMINUS /* это обозначения чисто для порядка, если что */
-%precedence POSTFIX_END
-%precedence "("
+
+/* Вызов */
+%precedence LOWER_THAN_PARENS
+%left "(" ")"
+%left "[" "]"
+%left "."
+
 
 %%
 
 /* Грамматическая структура арифметических, булевых и бинарных операций */
-expression: 
-          expression OP_OR expression
-          | expression OP_OR KW_ELSE expression %prec OP_OR
-          | expression OP_XOR expression
-          | expression OP_AND expression
-          | expression OP_AND KW_THEN expression %prec OP_AND
-          | expression "|" expression
-          | expression "&" expression
+
+expression:
+/*Терминальные основные типы*/
+          TYPE_INT
+          | TYPE_REAL
+          | TYPE_CHAR
+          | TYPE_BOOLEAN
+          | TYPE_STRING
+          | "once" TYPE_STRING /*импостер*/
+/*Выажения в скобках*/
+          | "(" expression ")" 
+/*Унарные выражния*/
           | KW_NOT expression
           | "!" expression
           | "+" expression %prec UPLUS
           | "-" expression %prec UMINUS
+/*Бинарные выражния*/
+          | expression OP_OR expression
+          | expression OP_OR KW_ELSE expression %prec OP_OR
+          | expression OP_XOR expression
+          | expression OP_AND expression
+          | expression OP_AND KW_THEN expression %prec OP_AND
+          | expression "implies" expression
+          | expression "|" expression
+          | expression "&" expression
           | expression "=" expression
           | expression "/=" expression
           | expression "<" expression
@@ -119,68 +149,101 @@ expression:
           | expression "*" expression
           | expression "/" expression
           | expression "^" expression
-          | TYPE_INT
-          | TYPE_REAL
-          | TYPE_CHAR
-          | TYPE_BOOLEAN
-          | postfix_expression %prec POSTFIX_END
-          | array_init
-          | precursor_call
+/*Вызовы*/
+          | call 
+/*Инициация массива - может исспользоваться через переопределение оператора(alias) и быть только правым операндом*/
+          | manifest_array
+          | bracket_access  
+/*Кортеж*/
           | manifest_tuple 
+/*Адресс*/
+          | address
           ;
-
-
-postfix_expression:
-            TYPE_ID
-            | "current"
-            | "result"
-            | TYPE_STRING
-            | "once" TYPE_STRING
-            | "(" expression ")"
-            | postfix_expression "." TYPE_ID
-            | postfix_expression "(" expressions_list ")"
-            | postfix_expression "(" ")"
-            | postfix_expression "[" expressions_list "]"
-            ;
-
-          
-/* FEATURE KINDS SECTION */
 
 expressions_list: expression
                | expressions_list "," expression;
 
-manifest_tuple:
-      "[" expressions_list "]"
-    | "[" "]"
+/*Вызовы*/
+
+call: 
+    one_call
+    | precursor_call
+    | call_owner "." one_call
     ;
 
-array_init: "<<" ">>"
+call_owner:
+      "result"
+    | "current"
+    | "(" expression ")"
+    | bracket_access
+    | call
+    | TYPE_INT
+    | TYPE_REAL
+    | TYPE_CHAR
+    | TYPE_BOOLEAN
+    | TYPE_STRING
+    ;
+
+one_call: 
+        TYPE_ID %prec LOWER_THAN_PARENS
+        | TYPE_ID "(" expressions_list ")"
+        | TYPE_ID "(" ")"
+        ;
+
+precursor_call: "precursor" %prec LOWER_THAN_PARENS
+              | "precursor" "(" expressions_list ")"
+              | "precursor" "{" TYPE_ID "}" %prec LOWER_THAN_PARENS
+              | "precursor" "{" TYPE_ID "}" "(" expressions_list ")"
+                ;
+ 
+bracket_access:
+              call "[" expressions_list "]"
+            | TYPE_INT "[" expressions_list "]"
+            | TYPE_REAL "[" expressions_list "]"
+            | TYPE_CHAR "[" expressions_list "]"
+            | TYPE_STRING "[" expressions_list "]"
+            | "once" TYPE_STRING "[" expressions_list "]"
+            | TYPE_BOOLEAN "[" expressions_list "]"
+            | "(" expression ")" "[" expressions_list "]"
+            | bracket_access "[" expressions_list "]"
+            ;
+   
+address:
+    "$" TYPE_ID
+    ;
+
+
+/* FEATURE KINDS SECTION */
+
+
+manifest_tuple: "[" "]"
+            | "[" expressions_list "]"
+            ;
+
+manifest_array: "<<" ">>"
           | "<<" expressions_list ">>"
           ;
    
-precursor_call: "precursor" %prec POSTFIX_END
-              | "precursor" "(" expressions_list ")"
-              | "precursor" "{" TYPE_ID "}" %prec POSTFIX_END
-              | "precursor" "{" TYPE_ID "}" "(" expressions_list ")"
-                ;
 
-
-create_instruction: "create" TYPE_ID "." TYPE_ID "(" expressions_list ")"
-                  | "create" TYPE_ID "." TYPE_ID "(" ")"
-                  | "create" TYPE_ID "." TYPE_ID %prec POSTFIX_END
-                  | "create" "result" "." TYPE_ID "(" expressions_list ")"
-                  | "create" "result" "." TYPE_ID "(" ")"
-                  | "create" "result" "." TYPE_ID %prec POSTFIX_END
+create_instruction: "create" TYPE_ID "." one_call
+                  | "create" "result" "." one_call
                   ;
                   
+assignment:
+      TYPE_ID ":=" expression
+      | "result" ":=" expression
+      | bracket_access ":=" expression
+      ;
+    ;
+
 /* Инструкция = команда = стейтмент = одна строчка кода.*/
-instruction: postfix_expression ":=" expression
+
+instruction: assignment
+           | call
            | create_instruction
            | loop_instruction
            | if_instruction
-           | inspect_instruction
-           | postfix_expression %prec POSTFIX_END
-           | precursor_call
+           | inspect_instruction 
            ;
 
 
@@ -249,7 +312,7 @@ alias_feature_name:
     ;
 
 feature_method_header: alias_feature_name
-                     | TYPE_ID
+                     | TYPE_ID %prec LOWER_THAN_PARENS
                      | alias_feature_name "(" ")"
                      | TYPE_ID "(" ")"
                      | alias_feature_name "(" variables_definition_list ")"
@@ -386,8 +449,8 @@ tuple_define_content: named_tuple_define_content
                     | unnamed_tuple_define_content
                     | mixed_tuple_define_content_end_named;
 
-named_tuple_define_content: TYPE_ID ":" type
-                          | named_tuple_define_content semi_opt TYPE_ID ":" type;
+named_tuple_define_content: field_definition
+                          | named_tuple_define_content semi_opt field_definition;
 
 unnamed_tuple_define_content: type
                             | unnamed_tuple_define_content "," type;
@@ -396,9 +459,9 @@ mixed_tuple_define_content_end_unnamed: named_tuple_define_content semi_opt type
                                       | mixed_tuple_define_content_end_unnamed "," type
                                       | mixed_tuple_define_content_end_named semi_opt type;
 
-mixed_tuple_define_content_end_named: unnamed_tuple_define_content "," TYPE_ID ":" type
-                                    | mixed_tuple_define_content_end_unnamed "," TYPE_ID ":" type
-                                    | mixed_tuple_define_content_end_named semi_opt TYPE_ID ":" type;
+mixed_tuple_define_content_end_named: unnamed_tuple_define_content "," field_definition
+                                    | mixed_tuple_define_content_end_unnamed "," field_definition
+                                    | mixed_tuple_define_content_end_named semi_opt field_definition;
 
 type: TYPE_ID
             | TYPE_ID actual_generics

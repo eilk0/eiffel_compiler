@@ -16,7 +16,8 @@ feature
         
           (get_text.substring (1, 3)).count
 
-          get_text.substring (1, 3).count
+          get_text.pupa 
+          (1, 3).coppunt()
 
           print (get_text.twin.count)
 
@@ -37,6 +38,8 @@ feature
 
         text := get_text
         text.count
+
+        
    
 
         get_text.substring (get_text.count - 2, get_text.count).twin.count
