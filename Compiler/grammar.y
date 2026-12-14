@@ -85,6 +85,7 @@ void yyerror(const char* s);
 /* Порядок строк %left или %right определяет приоритет оператров: чем номер строки больше, тем больше приоритет этих операций. */
 
 /* Логические операции */
+%precedence OP_ASSIGN
 %left "implies" /* Да он левосторонний */
 %left OP_OR OP_XOR "|"
 %left OP_AND "&"
@@ -116,12 +117,12 @@ void yyerror(const char* s);
 
 expression:
 /*Терминальные основные типы*/
-          TYPE_INT
-          | TYPE_REAL
-          | TYPE_CHAR
-          | TYPE_BOOLEAN
-          | TYPE_STRING
-          | "once" TYPE_STRING /*импостер*/
+          TYPE_INT %prec LOWER_THAN_PARENS
+          | TYPE_REAL %prec LOWER_THAN_PARENS
+          | TYPE_CHAR %prec LOWER_THAN_PARENS
+          | TYPE_BOOLEAN %prec LOWER_THAN_PARENS
+          | TYPE_STRING %prec LOWER_THAN_PARENS
+          | "once" TYPE_STRING %prec LOWER_THAN_PARENS /*импостер*/
 /*Выажения в скобках*/
           | "(" expression ")" 
 /*Унарные выражния*/
@@ -150,14 +151,15 @@ expression:
           | expression "/" expression
           | expression "^" expression
 /*Вызовы*/
-          | call 
+          | call %prec LOWER_THAN_PARENS
 /*Инициация массива - может исспользоваться через переопределение оператора(alias) и быть только правым операндом*/
           | manifest_array
-          | bracket_access  
+          | bracket_access %prec LOWER_THAN_PARENS
 /*Кортеж*/
           | manifest_tuple 
 /*Адресс*/
           | address
+          | "result" %prec LOWER_THAN_PARENS
           ;
 
 expressions_list: expression
@@ -229,17 +231,11 @@ create_instruction: "create" TYPE_ID "." one_call
                   | "create" "result" "." one_call
                   ;
                   
-assignment:
-      TYPE_ID ":=" expression
-      | "result" ":=" expression
-      | bracket_access ":=" expression
-      ;
-    ;
-
 /* Инструкция = команда = стейтмент = одна строчка кода.*/
 
-instruction: assignment
-           | call
+instruction: expression ":=" expression %prec OP_ASSIGN
+/* На семантике нужно проверять что есть этот экспр и ограничивать его вызовом */
+           | expression %prec LOWER_THAN_PARENS
            | create_instruction
            | loop_instruction
            | if_instruction
