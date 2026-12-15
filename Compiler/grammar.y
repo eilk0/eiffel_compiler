@@ -306,53 +306,38 @@ rescue_section:
             | KW_RESCUE instruction_list KW_RETRY
             ;
 
-/** Заголовок метода/рутины */
-
-alias_feature_name:
-    TYPE_ID "alias" TYPE_STRING "convert"
-    | TYPE_ID "alias" TYPE_STRING
-    ;
-
-feature_method_header: alias_feature_name
-                     | TYPE_ID %prec LOWER_THAN_PARENS
-                     | alias_feature_name "(" ")"
-                     | TYPE_ID "(" ")"
-                     | alias_feature_name "(" variables_definition_list ")"
-                     | TYPE_ID "(" variables_definition_list ")"
-                     | alias_feature_name ":" type
-                     | TYPE_ID ":" type
-                     | alias_feature_name "(" ")" ":" type
-                     | TYPE_ID "(" ")" ":" type
-                     | alias_feature_name "(" variables_definition_list ")" ":" type
-                     | TYPE_ID "(" variables_definition_list ")" ":" type
-                     ;
-
-/* Секция локальных переменных метода/рутины */
-feature_method_local_section: "local" variables_definition_list;
-
-/* Полная структура объявления метода/рутины. */
-
-feature_method_definition: feature_method_header feature_method_body_section
-                         | feature_method_header feature_method_local_section feature_method_body_section
-                         | feature_method_header "deferred" "end"
-                         ;
-
-feature_method_body_section: do_end_section | once_end_section;
-
-
 /* последовательность объявлений локальных переменных неизвестной длинны. */
 variables_definition_list: field_definition
                          | variables_definition_list ";" field_definition
                          | variables_definition_list field_definition
                          ;
 
-/* Объявление атрибута/локальной переменной рутины */
-field_definition: TYPE_ID ":" type;
 
-/* Константный атрибут класса (значение задаётся литералом) */
-constant_definition: TYPE_ID ":" TYPE_ID "=" constant_value;
+field_definition: TYPE_ID ":" type; /* Объявление атрибута/локальной переменной рутины */
 
-constant_value: TYPE_INT
+named_variables_list_opt: %empty | named_variables_list_opt type_list ":" type semi_opt;
+
+local_method_variables_opt: %empty | "local" named_variables_list_opt;
+
+routine_body_section: do_end_section | once_end_section | "deffered" "end";
+
+convert_opt: %empty | "convert";
+
+feature_definition_instruction: type_list ":" type  // простое объявление 1+ полей
+            | type_list ":" type local_method_variables_opt routine_body_section // Объявление 1+ функции без аргументов
+            | type_list "(" ")" ":" type local_method_variables_opt routine_body_section // альтернативное объявление 1+ функции без аргументов
+            | type_list "(" variables_definition_list ")" ":" type local_method_variables_opt routine_body_section // объявление 1+ функции с аргументами
+            | type_list local_method_variables_opt routine_body_section // Объявление 1+ процедуры без аргументов
+            | type_list "(" variables_definition_list ")" local_method_variables_opt routine_body_section // объявление 1+ процедуры с аргументами
+
+            // Объявления алиасов (перегрузки) отличается только частью: "alias" TYPE_STRING convert_opt
+            | type_list "alias" TYPE_STRING convert_opt ":" type local_method_variables_opt routine_body_section // Объявление 1+ функции без аргументов
+            | type_list "alias" TYPE_STRING convert_opt "(" ")" ":" type local_method_variables_opt routine_body_section // альтернативное объявление 1+ функции без аргументов
+            | type_list "alias" TYPE_STRING convert_opt "(" variables_definition_list ")" ":" type local_method_variables_opt routine_body_section // объявление 1+ функции с аргументами
+            | type_list "alias" TYPE_STRING convert_opt local_method_variables_opt routine_body_section // Объявление 1+ процедуры без аргументов
+            | type_list "alias" TYPE_STRING convert_opt "(" variables_definition_list ")" local_method_variables_opt routine_body_section; // объявление 1+ процедуры с аргументами
+
+constant_value: TYPE_INT /* Константный атрибут класса (значение задаётся литералом) */
               | TYPE_REAL
               | "+" TYPE_INT
               | "-" TYPE_INT
@@ -361,19 +346,13 @@ constant_value: TYPE_INT
               | TYPE_CHAR
               | TYPE_STRING
               | TYPE_BOOLEAN;
+constant_definition: type_list ":" type "=" constant_value;
 
 /* Последовательное перечисление фич класса, будь то рутина или атрибут. */
-feature_list: feature_method_definition
-            | field_definition
-            | "frozen" feature_method_definition
-            | "frozen" field_definition
-            | feature_list feature_method_definition
-            | feature_list field_definition
-            | feature_list "frozen" feature_method_definition
-            | feature_list "frozen" field_definition
-            | constant_definition
-            | feature_list constant_definition
-            ;
+feature_list: %empty
+            | feature_list feature_definition_instruction semi_opt
+            | feature_list "frozen" feature_definition_instruction semi_opt
+            | feature_list constant_definition semi_opt;
 
 /* Список идентификаторов произвольной длинны. Через запятую, т.к. используется в указании доступов. */
 identifier_list: type
