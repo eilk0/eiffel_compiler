@@ -373,8 +373,8 @@ feature_list: feature_method_definition
             ;
 
 /* Список идентификаторов произвольной длинны. Через запятую, т.к. используется в указании доступов. */
-identifier_list: TYPE_ID
-               | identifier_list "," TYPE_ID;
+identifier_list: type
+               | identifier_list "," type;
 
 /* Заголовок объявления класса */
 class_definition_header: "class" TYPE_ID  
