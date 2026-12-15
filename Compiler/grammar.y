@@ -552,7 +552,11 @@ note_fields_list: note_field
 note_field: TYPE_ID ":" TYPE_STRING;
 
 /* Корневая сущность, являющаяся всем кодом в файле эйфеля. */
-eiffel_code: class_definition
+eiffel_code: one_class
+            | eiffel_code one_class
+            ; 
+
+one_class: class_definition
            | note_section class_definition;
 
 %%
