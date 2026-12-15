@@ -410,9 +410,20 @@ type_list: type
 semi_opt: %empty
         | ";";
 
-type: TYPE_ID
-    | TYPE_ID actual_generics
-    ;
+tuple_type: "tuple" "[" tuple_define_content_sure_unnamed "]"
+          | "tuple" "[" identifier_list "]"
+          | "tuple" "[" named_variables_list "]"
+          | "tuple" "[" "]"
+          | "tuple"
+          ;
+
+tuple_define_content_sure_unnamed: definetly_type
+                                 | tuple_define_content_sure_unnamed "," type
+                                 | identifier_list "," definetly_type;
+
+definetly_type: tuple_type | TYPE_ID actual_generics; // Что-то, что однозначно является типом данных
+
+type: TYPE_ID | definetly_type; 
 
 
 /* Описание секции о наследовании в классе */
