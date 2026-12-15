@@ -306,18 +306,9 @@ rescue_section:
             | KW_RESCUE instruction_list KW_RETRY
             ;
 
-/* последовательность объявлений локальных переменных неизвестной длинны. */
-variables_definition_list: field_definition
-                         | variables_definition_list ";" field_definition
-                         | variables_definition_list field_definition
-                         ;
+named_variables_list: identifier_list ":" type semi_opt | named_variables_list identifier_list ":" type semi_opt;
 
-
-field_definition: TYPE_ID ":" type; /* Объявление атрибута/локальной переменной рутины */
-
-named_variables_list_opt: %empty | named_variables_list_opt identifier_list ":" type semi_opt;
-
-local_method_variables_opt: %empty | "local" named_variables_list_opt;
+local_method_variables_opt: %empty | "local" | "local" named_variables_list;
 
 routine_body_section: do_end_section | once_end_section | "deffered" "end";
 
@@ -326,16 +317,16 @@ convert_opt: %empty | "convert";
 feature_definition_instruction: identifier_list ":" type  // простое объявление 1+ полей
             | identifier_list ":" type local_method_variables_opt routine_body_section // Объявление 1+ функции без аргументов
             | identifier_list "(" ")" ":" type local_method_variables_opt routine_body_section // альтернативное объявление 1+ функции без аргументов
-            | identifier_list "(" variables_definition_list ")" ":" type local_method_variables_opt routine_body_section // объявление 1+ функции с аргументами
+            | identifier_list "(" named_variables_list ")" ":" type local_method_variables_opt routine_body_section // объявление 1+ функции с аргументами
             | identifier_list local_method_variables_opt routine_body_section // Объявление 1+ процедуры без аргументов
-            | identifier_list "(" variables_definition_list ")" local_method_variables_opt routine_body_section // объявление 1+ процедуры с аргументами
+            | identifier_list "(" named_variables_list ")" local_method_variables_opt routine_body_section // объявление 1+ процедуры с аргументами
 
             // Объявления алиасов (перегрузки) отличается только частью: "alias" TYPE_STRING convert_opt
             | identifier_list "alias" TYPE_STRING convert_opt ":" type local_method_variables_opt routine_body_section // Объявление 1+ функции без аргументов
             | identifier_list "alias" TYPE_STRING convert_opt "(" ")" ":" type local_method_variables_opt routine_body_section // альтернативное объявление 1+ функции без аргументов
-            | identifier_list "alias" TYPE_STRING convert_opt "(" variables_definition_list ")" ":" type local_method_variables_opt routine_body_section // объявление 1+ функции с аргументами
+            | identifier_list "alias" TYPE_STRING convert_opt "(" named_variables_list ")" ":" type local_method_variables_opt routine_body_section // объявление 1+ функции с аргументами
             | identifier_list "alias" TYPE_STRING convert_opt local_method_variables_opt routine_body_section // Объявление 1+ процедуры без аргументов
-            | identifier_list "alias" TYPE_STRING convert_opt "(" variables_definition_list ")" local_method_variables_opt routine_body_section; // объявление 1+ процедуры с аргументами
+            | identifier_list "alias" TYPE_STRING convert_opt "(" named_variables_list ")" local_method_variables_opt routine_body_section; // объявление 1+ процедуры с аргументами
 
 constant_value: TYPE_INT /* Константный атрибут класса (значение задаётся литералом) */
               | TYPE_REAL
