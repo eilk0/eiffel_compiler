@@ -315,7 +315,7 @@ variables_definition_list: field_definition
 
 field_definition: TYPE_ID ":" type; /* Объявление атрибута/локальной переменной рутины */
 
-named_variables_list_opt: %empty | named_variables_list_opt type_list ":" type semi_opt;
+named_variables_list_opt: %empty | named_variables_list_opt identifier_list ":" type semi_opt;
 
 local_method_variables_opt: %empty | "local" named_variables_list_opt;
 
