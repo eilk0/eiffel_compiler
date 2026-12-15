@@ -399,11 +399,8 @@ formal_generic_list: formal_generic
             ;
 
 formal_generic:
-            frozen_opt TYPE_ID constraint_opt
-            ;
-
-frozen_opt: %empty
-            | KW_FROZEN
+            TYPE_ID constraint_opt
+            | "frozen" TYPE_ID constraint_opt
             ;
 
 /*пересмотреть create и rename секции в ограничениях формальных параметров */     
