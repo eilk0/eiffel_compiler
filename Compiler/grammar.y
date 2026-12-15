@@ -159,7 +159,10 @@ expression:
           | manifest_tuple 
 /*Адресс*/
           | address
+/*Результ*/
           | "result" %prec LOWER_THAN_PARENS
+/*Зис*/
+          | "current" %prec LOWER_THAN_PARENS
           ;
 
 expressions_list: expression
@@ -420,6 +423,7 @@ constraint_type:
             | type "rename" rename_list "end"
             ;
 
+/*Конструктор использующийся в формальном generic */ 
 class_constructors_end_section: %empty
             | "create" identifier_list "end" 
             ;
