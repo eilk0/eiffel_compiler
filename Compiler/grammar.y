@@ -306,53 +306,29 @@ rescue_section:
             | KW_RESCUE instruction_list KW_RETRY
             ;
 
-/** Заголовок метода/рутины */
+named_variables_list: identifier_list ":" type semi_opt | named_variables_list identifier_list ":" type semi_opt;
 
-alias_feature_name:
-    TYPE_ID "alias" TYPE_STRING "convert"
-    | TYPE_ID "alias" TYPE_STRING
-    ;
+local_method_variables_opt: %empty | "local" | "local" named_variables_list;
 
-feature_method_header: alias_feature_name
-                     | TYPE_ID %prec LOWER_THAN_PARENS
-                     | alias_feature_name "(" ")"
-                     | TYPE_ID "(" ")"
-                     | alias_feature_name "(" variables_definition_list ")"
-                     | TYPE_ID "(" variables_definition_list ")"
-                     | alias_feature_name ":" type
-                     | TYPE_ID ":" type
-                     | alias_feature_name "(" ")" ":" type
-                     | TYPE_ID "(" ")" ":" type
-                     | alias_feature_name "(" variables_definition_list ")" ":" type
-                     | TYPE_ID "(" variables_definition_list ")" ":" type
-                     ;
+routine_body_section: do_end_section | once_end_section | "deffered" "end";
 
-/* Секция локальных переменных метода/рутины */
-feature_method_local_section: "local" variables_definition_list;
+convert_opt: %empty | "convert";
 
-/* Полная структура объявления метода/рутины. */
+feature_definition_instruction: identifier_list ":" type  // простое объявление 1+ полей
+            | identifier_list ":" type local_method_variables_opt routine_body_section // Объявление 1+ функции без аргументов
+            | identifier_list "(" ")" ":" type local_method_variables_opt routine_body_section // альтернативное объявление 1+ функции без аргументов
+            | identifier_list "(" named_variables_list ")" ":" type local_method_variables_opt routine_body_section // объявление 1+ функции с аргументами
+            | identifier_list local_method_variables_opt routine_body_section // Объявление 1+ процедуры без аргументов
+            | identifier_list "(" named_variables_list ")" local_method_variables_opt routine_body_section // объявление 1+ процедуры с аргументами
 
-feature_method_definition: feature_method_header feature_method_body_section
-                         | feature_method_header feature_method_local_section feature_method_body_section
-                         | feature_method_header "deferred" "end"
-                         ;
+            // Объявления алиасов (перегрузки) отличается только частью: "alias" TYPE_STRING convert_opt
+            | identifier_list "alias" TYPE_STRING convert_opt ":" type local_method_variables_opt routine_body_section // Объявление 1+ функции без аргументов
+            | identifier_list "alias" TYPE_STRING convert_opt "(" ")" ":" type local_method_variables_opt routine_body_section // альтернативное объявление 1+ функции без аргументов
+            | identifier_list "alias" TYPE_STRING convert_opt "(" named_variables_list ")" ":" type local_method_variables_opt routine_body_section // объявление 1+ функции с аргументами
+            | identifier_list "alias" TYPE_STRING convert_opt local_method_variables_opt routine_body_section // Объявление 1+ процедуры без аргументов
+            | identifier_list "alias" TYPE_STRING convert_opt "(" named_variables_list ")" local_method_variables_opt routine_body_section; // объявление 1+ процедуры с аргументами
 
-feature_method_body_section: do_end_section | once_end_section;
-
-
-/* последовательность объявлений локальных переменных неизвестной длинны. */
-variables_definition_list: field_definition
-                         | variables_definition_list ";" field_definition
-                         | variables_definition_list field_definition
-                         ;
-
-/* Объявление атрибута/локальной переменной рутины */
-field_definition: TYPE_ID ":" type;
-
-/* Константный атрибут класса (значение задаётся литералом) */
-constant_definition: TYPE_ID ":" TYPE_ID "=" constant_value;
-
-constant_value: TYPE_INT
+constant_value: TYPE_INT /* Константный атрибут класса (значение задаётся литералом) */
               | TYPE_REAL
               | "+" TYPE_INT
               | "-" TYPE_INT
@@ -361,23 +337,17 @@ constant_value: TYPE_INT
               | TYPE_CHAR
               | TYPE_STRING
               | TYPE_BOOLEAN;
+constant_definition: identifier_list ":" type "=" constant_value;
 
 /* Последовательное перечисление фич класса, будь то рутина или атрибут. */
-feature_list: feature_method_definition
-            | field_definition
-            | "frozen" feature_method_definition
-            | "frozen" field_definition
-            | feature_list feature_method_definition
-            | feature_list field_definition
-            | feature_list "frozen" feature_method_definition
-            | feature_list "frozen" field_definition
-            | constant_definition
-            | feature_list constant_definition
-            ;
+feature_list: %empty
+            | feature_list feature_definition_instruction semi_opt
+            | feature_list "frozen" feature_definition_instruction semi_opt
+            | feature_list constant_definition semi_opt;
 
 /* Список идентификаторов произвольной длинны. Через запятую, т.к. используется в указании доступов. */
-identifier_list: type
-               | identifier_list "," type;
+identifier_list: TYPE_ID
+               | identifier_list "," TYPE_ID;
 
 /* Заголовок объявления класса */
 class_definition_header: "class" TYPE_ID  
@@ -440,33 +410,20 @@ type_list: type
 semi_opt: %empty
         | ";";
 
-tuple_type: "tuple" "[" tuple_define_content "]"
+tuple_type: "tuple" "[" tuple_define_content_sure_unnamed "]"
+          | "tuple" "[" identifier_list "]"
+          | "tuple" "[" named_variables_list "]"
           | "tuple" "[" "]"
           | "tuple"
           ;
 
-tuple_define_content: named_tuple_define_content
-                    | unnamed_tuple_define_content
-                    | mixed_tuple_define_content_end_named;
+tuple_define_content_sure_unnamed: definetly_type
+                                 | tuple_define_content_sure_unnamed "," type
+                                 | identifier_list "," definetly_type;
 
-named_tuple_define_content: field_definition
-                          | named_tuple_define_content semi_opt field_definition;
+definetly_type: tuple_type | TYPE_ID actual_generics; // Что-то, что однозначно является типом данных
 
-unnamed_tuple_define_content: type
-                            | unnamed_tuple_define_content "," type;
-
-mixed_tuple_define_content_end_unnamed: named_tuple_define_content semi_opt type
-                                      | mixed_tuple_define_content_end_unnamed "," type
-                                      | mixed_tuple_define_content_end_named semi_opt type;
-
-mixed_tuple_define_content_end_named: unnamed_tuple_define_content "," field_definition
-                                    | mixed_tuple_define_content_end_unnamed "," field_definition
-                                    | mixed_tuple_define_content_end_named semi_opt field_definition;
-
-type: TYPE_ID
-            | TYPE_ID actual_generics
-            | tuple_type
-            ;
+type: TYPE_ID | definetly_type; 
 
 
 /* Описание секции о наследовании в классе */
