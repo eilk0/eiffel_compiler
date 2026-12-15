@@ -236,15 +236,18 @@ create_instruction: "create" TYPE_ID "." one_call
                   
 /* Инструкция = команда = стейтмент = одна строчка кода.*/
 
-instruction: expression ":=" expression %prec OP_ASSIGN
-/* На семантике нужно проверять что есть этот экспр и ограничивать его вызовом */
-           | expression %prec LOWER_THAN_PARENS
+instruction: writable ":=" expression %prec OP_ASSIGN
+           | call %prec LOWER_THAN_PARENS
            | create_instruction
            | loop_instruction
            | if_instruction
            | inspect_instruction 
            ;
 
+writable: 
+      type 
+      | "result"
+      ;
 
 
 /* реализация структуры: "следование". Последовательность инструкций к выполнению. */
