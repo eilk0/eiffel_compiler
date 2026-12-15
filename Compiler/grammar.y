@@ -11,15 +11,15 @@ void yyerror(const char* s);
 }
 
 %token KW_ACROSS KW_AGENT KW_ALIAS "alias" KW_ALL KW_AS "as"
-%token KW_ASSIGN KW_ATTRIBUTE KW_CHECK KW_CLASS "class" KW_CONVERT
+%token KW_ASSIGN KW_ATTRIBUTE KW_CHECK KW_CLASS "class" KW_CONVERT "convert"
 %token KW_ELSE KW_ELSEIF KW_END "end" KW_ENSURE KW_EXPANDED "expanded"
-%token KW_CREATE "create" KW_CURRENT KW_DEBUG KW_DEFERRED "deferred" KW_DO "do"
+%token KW_CREATE "create" KW_CURRENT "current" KW_DEBUG KW_DEFERRED "deferred" KW_DO "do"
 %token KW_EXPORT "export" KW_EXTERNAL KW_FEATURE "feature" KW_FROM KW_FROZEN "frozen"
-%token KW_IF KW_IMPLIES KW_INHERIT "inherit" KW_INSPECT KW_INVARIANT
+%token KW_IF KW_IMPLIES "implies" KW_INHERIT "inherit" KW_INSPECT KW_INVARIANT
 %token KW_LIKE KW_LOCAL "local" KW_LOOP KW_NOT KW_NOTE "note"
-%token KW_OBSOLETE KW_OLD KW_ONCE KW_ONLY KW_PRECURSOR "precursor"
-%token KW_REDEFINE "redefine" KW_RENAME "rename" KW_REQUIRE KW_RESCUE KW_RESULT
-%token KW_RETRY KW_SELECT "select" KW_SEPARATE KW_THEN KW_TUPLE
+%token KW_OBSOLETE KW_OLD KW_ONCE "once" KW_ONLY KW_PRECURSOR "precursor"
+%token KW_REDEFINE "redefine" KW_RENAME "rename" KW_REQUIRE KW_RESCUE KW_RESULT "result"
+%token KW_RETRY KW_SELECT "select" KW_SEPARATE KW_THEN KW_TUPLE "tuple"
 %token KW_UNDEFINE "undefine" KW_UNTIL KW_VARIANT KW_VOID KW_WHEN
 %token OP_ARRAY_INIT_OPEN "<<" OP_ARRAY_INIT_CLOSE ">>"
 
@@ -49,41 +49,96 @@ void yyerror(const char* s);
 %token <identifier> TYPE_ID
 %token ENDL
 
-%printer {fprintf(yyo, GRAMMAR_PRINTER_COLOR "%ld" RESET, $$);} <integer>
-%printer {fprintf(yyo, GRAMMAR_PRINTER_COLOR "%.*e" RESET, $$);} <real>
-%printer {fprintf(yyo, GRAMMAR_PRINTER_COLOR "'%c'" RESET, $$);} <character>
-%printer {fprintf(yyo, GRAMMAR_PRINTER_COLOR "\"%s\"" RESET, $$);} <string>
-%printer {if($$) fprintf(yyo, GRAMMAR_PRINTER_COLOR "TRUE" RESET); else fprintf(yyo, GRAMMAR_PRINTER_COLOR "FALSE" RESET);} <boolean>
-%printer {fprintf(yyo, GRAMMAR_PRINTER_COLOR "%s" RESET, $$);} <identifier>
+%printer {
+    fprintf(yyo, GRAMMAR_PRINTER_COLOR "%ld" RESET, $$);
+} <integer>
+
+%printer {
+    fprintf(yyo, GRAMMAR_PRINTER_COLOR "%.6e" RESET, $$);
+} <real>
+
+%printer {
+    fprintf(yyo, GRAMMAR_PRINTER_COLOR "'%c'" RESET, $$);
+} <character>
+
+%printer {
+    fprintf(yyo, GRAMMAR_PRINTER_COLOR "\"%.*s\"" RESET,
+            $$.length, $$.data);
+} <string>
+
+%printer {
+    if ($$)
+        fprintf(yyo, GRAMMAR_PRINTER_COLOR "TRUE" RESET);
+    else
+        fprintf(yyo, GRAMMAR_PRINTER_COLOR "FALSE" RESET);
+} <boolean>
+
+%printer {
+    fprintf(yyo, GRAMMAR_PRINTER_COLOR "%.*s" RESET,
+            $$.length, $$.data);
+} <identifier>
 
 %start eiffel_code
 
 /* %left и %right указывает порядкок того, как нужно обрабатывать ряд однотипных операторов. */
 /* Внутри одного %left или %right порядок не имеет никакого значения. */
 /* Порядок строк %left или %right определяет приоритет оператров: чем номер строки больше, тем больше приоритет этих операций. */
+
+/* Логические операции */
+%precedence OP_ASSIGN
+%left "implies" /* Да он левосторонний */
 %left OP_OR OP_XOR "|"
 %left OP_AND "&"
+
+/* Операции сравнения */
 %nonassoc "=" "/=" "<" ">" "<=" ">="
+
+/* Диапазон */
+%left ".."
+
+/* Арифметические операции */
 %left "+" "-" 
 %left "*" "/" 
 %right "^"
+
+/* Унарные арифметические операции */
 %precedence KW_NOT "!" UPLUS UMINUS /* это обозначения чисто для порядка, если что */
+
+/* Вызов */
+%precedence LOWER_THAN_PARENS
+%left "(" ")"
+%left "[" "]"
+%left "."
+
 
 %%
 
 /* Грамматическая структура арифметических, булевых и бинарных операций */
-expression: "(" expression ")"
+
+expression:
+/*Терминальные основные типы*/
+          TYPE_INT %prec LOWER_THAN_PARENS
+          | TYPE_REAL %prec LOWER_THAN_PARENS
+          | TYPE_CHAR %prec LOWER_THAN_PARENS
+          | TYPE_BOOLEAN %prec LOWER_THAN_PARENS
+          | TYPE_STRING %prec LOWER_THAN_PARENS
+          | "once" TYPE_STRING %prec LOWER_THAN_PARENS /*импостер*/
+/*Выажения в скобках*/
+          | "(" expression ")" 
+/*Унарные выражния*/
+          | KW_NOT expression
+          | "!" expression
+          | "+" expression %prec UPLUS
+          | "-" expression %prec UMINUS
+/*Бинарные выражния*/
           | expression OP_OR expression
           | expression OP_OR KW_ELSE expression %prec OP_OR
           | expression OP_XOR expression
           | expression OP_AND expression
           | expression OP_AND KW_THEN expression %prec OP_AND
+          | expression "implies" expression
           | expression "|" expression
           | expression "&" expression
-          | KW_NOT expression
-          | "!" expression
-          | "+" expression %prec UPLUS
-          | "-" expression %prec UMINUS
           | expression "=" expression
           | expression "/=" expression
           | expression "<" expression
@@ -95,66 +150,104 @@ expression: "(" expression ")"
           | expression "*" expression
           | expression "/" expression
           | expression "^" expression
-          | TYPE_INT
-          | TYPE_REAL
-          | TYPE_CHAR
-          | TYPE_STRING
-          | TYPE_BOOLEAN
-          | feature_reference
-          | feature_reference_with_parameters
-          | array_element_reference
-          | precursor_call
+/*Вызовы*/
+          | call %prec LOWER_THAN_PARENS
+/*Инициация массива - может исспользоваться через переопределение оператора(alias) и быть только правым операндом*/
+          | manifest_array
+          | bracket_access %prec LOWER_THAN_PARENS
+/*Кортеж*/
+          | manifest_tuple 
+/*Адресс*/
+          | address
+/*Результ*/
+          | "result" %prec LOWER_THAN_PARENS
+/*Зис*/
+          | "current" %prec LOWER_THAN_PARENS
           ;
 
-          
-/* FEATURE KINDS SECTION */
-
-expressions_list: %empty
-               | expression
+expressions_list: expression
                | expressions_list "," expression;
 
-feature_reference: TYPE_ID
-                 | feature_reference "." TYPE_ID
-                 | feature_reference_with_parameters "." TYPE_ID
-                 | array_element_reference "." TYPE_ID;
+/*Вызовы*/
 
-array_element_reference: feature_reference "[" expression "]";
+call: 
+    one_call
+    | precursor_call
+    | call_owner "." one_call
+    ;
 
-feature_reference_with_parameters: feature_reference "(" expressions_list ")";
+call_owner:
+      "result"
+    | "current"
+    | "(" expression ")"
+    | bracket_access
+    | call
+    | TYPE_INT
+    | TYPE_REAL
+    | TYPE_CHAR
+    | TYPE_BOOLEAN
+    | TYPE_STRING
+    ;
 
-array_init_list: array_init
-               | array_init_list "," array_init;
+one_call: 
+        TYPE_ID %prec LOWER_THAN_PARENS
+        | TYPE_ID "(" expressions_list ")"
+        | TYPE_ID "(" ")"
+        ;
 
-array_init: "<<" expressions_list ">>"
-          | "<<" array_init_list ">>";
-
-precursor_call: "precursor"
+precursor_call: "precursor" %prec LOWER_THAN_PARENS
               | "precursor" "(" expressions_list ")"
-              | "precursor" "{" TYPE_ID "}"
+              | "precursor" "{" TYPE_ID "}" %prec LOWER_THAN_PARENS
               | "precursor" "{" TYPE_ID "}" "(" expressions_list ")"
                 ;
+ 
+bracket_access:
+              call "[" expressions_list "]"
+            | TYPE_INT "[" expressions_list "]"
+            | TYPE_REAL "[" expressions_list "]"
+            | TYPE_CHAR "[" expressions_list "]"
+            | TYPE_STRING "[" expressions_list "]"
+            | "once" TYPE_STRING "[" expressions_list "]"
+            | TYPE_BOOLEAN "[" expressions_list "]"
+            | "(" expression ")" "[" expressions_list "]"
+            | bracket_access "[" expressions_list "]"
+            ;
+   
+address:
+    "$" TYPE_ID
+    ;
 
 
-create_instruction: "create" TYPE_ID "." TYPE_ID "(" expressions_list ")"
-                  | "create" TYPE_ID "." TYPE_ID;
+/* FEATURE KINDS SECTION */
 
-/* Значение, которое может быть использовано в инструкции присвоения в правой части. */
-right_side_value: expression | array_init;
 
+manifest_tuple: "[" "]"
+            | "[" expressions_list "]"
+            ;
+
+manifest_array: "<<" ">>"
+          | "<<" expressions_list ">>"
+          ;
+   
+
+create_instruction: "create" TYPE_ID "." one_call
+                  | "create" "result" "." one_call
+                  ;
                   
 /* Инструкция = команда = стейтмент = одна строчка кода.*/
-instruction: feature_reference ":=" right_side_value
-           | array_element_reference ":=" right_side_value
-           | KW_RESULT ":=" right_side_value
+
+instruction: writable ":=" expression %prec OP_ASSIGN
+           | call %prec LOWER_THAN_PARENS
            | create_instruction
            | loop_instruction
            | if_instruction
-           | inspect_instruction
-           | feature_reference_with_parameters 
-           | feature_reference
-           | precursor_call
-           ; 
+           | inspect_instruction 
+           ;
 
+writable: 
+      type 
+      | "result"
+      ;
 
 
 /* реализация структуры: "следование". Последовательность инструкций к выполнению. */
@@ -214,12 +307,25 @@ rescue_section:
             ;
 
 /** Заголовок метода/рутины */
-feature_method_header: TYPE_ID
+
+alias_feature_name:
+    TYPE_ID "alias" TYPE_STRING "convert"
+    | TYPE_ID "alias" TYPE_STRING
+    ;
+
+feature_method_header: alias_feature_name
+                     | TYPE_ID %prec LOWER_THAN_PARENS
+                     | alias_feature_name "(" ")"
                      | TYPE_ID "(" ")"
+                     | alias_feature_name "(" variables_definition_list ")"
                      | TYPE_ID "(" variables_definition_list ")"
+                     | alias_feature_name ":" type
                      | TYPE_ID ":" type
+                     | alias_feature_name "(" ")" ":" type
                      | TYPE_ID "(" ")" ":" type
-                     | TYPE_ID "(" variables_definition_list ")" ":" type;
+                     | alias_feature_name "(" variables_definition_list ")" ":" type
+                     | TYPE_ID "(" variables_definition_list ")" ":" type
+                     ;
 
 /* Секция локальных переменных метода/рутины */
 feature_method_local_section: "local" variables_definition_list;
@@ -227,22 +333,18 @@ feature_method_local_section: "local" variables_definition_list;
 /* Полная структура объявления метода/рутины. */
 
 feature_method_definition: feature_method_header feature_method_body_section
-                         | feature_method_header feature_alias feature_method_body_section
                          | feature_method_header feature_method_local_section feature_method_body_section
-                         | feature_method_header feature_alias feature_method_local_section feature_method_body_section
                          | feature_method_header "deferred" "end"
-                         | feature_method_header feature_alias "deferred" "end"
                          ;
 
 feature_method_body_section: do_end_section | once_end_section;
 
-feature_alias:
-            "alias" TYPE_STRING 
-            ;
 
 /* последовательность объявлений локальных переменных неизвестной длинны. */
 variables_definition_list: field_definition
-                         | variables_definition_list ";" field_definition;
+                         | variables_definition_list ";" field_definition
+                         | variables_definition_list field_definition
+                         ;
 
 /* Объявление атрибута/локальной переменной рутины */
 field_definition: TYPE_ID ":" type;
@@ -274,8 +376,8 @@ feature_list: feature_method_definition
             ;
 
 /* Список идентификаторов произвольной длинны. Через запятую, т.к. используется в указании доступов. */
-identifier_list: TYPE_ID
-               | identifier_list "," TYPE_ID;
+identifier_list: type
+               | identifier_list "," type;
 
 /* Заголовок объявления класса */
 class_definition_header: "class" TYPE_ID  
@@ -300,11 +402,8 @@ formal_generic_list: formal_generic
             ;
 
 formal_generic:
-            frozen_opt TYPE_ID constraint_opt
-            ;
-
-frozen_opt: %empty
-            | KW_FROZEN
+            TYPE_ID constraint_opt
+            | "frozen" TYPE_ID constraint_opt
             ;
 
 /*пересмотреть create и rename секции в ограничениях формальных параметров */     
@@ -324,6 +423,7 @@ constraint_type:
             | type "rename" rename_list "end"
             ;
 
+/*Конструктор использующийся в формальном generic */ 
 class_constructors_end_section: %empty
             | "create" identifier_list "end" 
             ;
@@ -337,8 +437,35 @@ type_list: type
             | type_list "," type
             ;
 
+semi_opt: %empty
+        | ";";
+
+tuple_type: "tuple" "[" tuple_define_content "]"
+          | "tuple" "[" "]"
+          | "tuple"
+          ;
+
+tuple_define_content: named_tuple_define_content
+                    | unnamed_tuple_define_content
+                    | mixed_tuple_define_content_end_named;
+
+named_tuple_define_content: field_definition
+                          | named_tuple_define_content semi_opt field_definition;
+
+unnamed_tuple_define_content: type
+                            | unnamed_tuple_define_content "," type;
+
+mixed_tuple_define_content_end_unnamed: named_tuple_define_content semi_opt type
+                                      | mixed_tuple_define_content_end_unnamed "," type
+                                      | mixed_tuple_define_content_end_named semi_opt type;
+
+mixed_tuple_define_content_end_named: unnamed_tuple_define_content "," field_definition
+                                    | mixed_tuple_define_content_end_unnamed "," field_definition
+                                    | mixed_tuple_define_content_end_named semi_opt field_definition;
+
 type: TYPE_ID
             | TYPE_ID actual_generics
+            | tuple_type
             ;
 
 
@@ -425,7 +552,11 @@ note_fields_list: note_field
 note_field: TYPE_ID ":" TYPE_STRING;
 
 /* Корневая сущность, являющаяся всем кодом в файле эйфеля. */
-eiffel_code: class_definition
+eiffel_code: one_class
+            | eiffel_code one_class
+            ; 
+
+one_class: class_definition
            | note_section class_definition;
 
 %%
