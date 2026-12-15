@@ -419,33 +419,9 @@ type_list: type
 semi_opt: %empty
         | ";";
 
-tuple_type: "tuple" "[" tuple_define_content "]"
-          | "tuple" "[" "]"
-          | "tuple"
-          ;
-
-tuple_define_content: named_tuple_define_content
-                    | unnamed_tuple_define_content
-                    | mixed_tuple_define_content_end_named;
-
-named_tuple_define_content: field_definition
-                          | named_tuple_define_content semi_opt field_definition;
-
-unnamed_tuple_define_content: type
-                            | unnamed_tuple_define_content "," type;
-
-mixed_tuple_define_content_end_unnamed: named_tuple_define_content semi_opt type
-                                      | mixed_tuple_define_content_end_unnamed "," type
-                                      | mixed_tuple_define_content_end_named semi_opt type;
-
-mixed_tuple_define_content_end_named: unnamed_tuple_define_content "," field_definition
-                                    | mixed_tuple_define_content_end_unnamed "," field_definition
-                                    | mixed_tuple_define_content_end_named semi_opt field_definition;
-
 type: TYPE_ID
-            | TYPE_ID actual_generics
-            | tuple_type
-            ;
+    | TYPE_ID actual_generics
+    ;
 
 
 /* Описание секции о наследовании в классе */
