@@ -157,8 +157,6 @@ expression:
           | bracket_access %prec LOWER_THAN_PARENS
 /*Кортеж*/
           | manifest_tuple 
-/*Адресс*/
-          | address
 /*Результ*/
           | "result" %prec LOWER_THAN_PARENS
 /*Зис*/
@@ -212,11 +210,6 @@ bracket_access:
             | "(" expression ")" "[" expressions_list "]"
             | bracket_access "[" expressions_list "]"
             ;
-   
-address:
-    "$" IDENTIFIER
-    ;
-
 
 /* FEATURE KINDS SECTION */
 
