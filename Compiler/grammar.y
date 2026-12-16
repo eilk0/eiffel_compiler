@@ -46,7 +46,7 @@ void yyerror(const char* s);
 %token <character> TYPE_CHAR
 %token <string> TYPE_STRING
 %token <boolean> TYPE_BOOLEAN
-%token <identifier> TYPE_ID
+%token <identifier> IDENTIFIER
 %token ENDL
 
 %printer {
@@ -159,10 +159,10 @@ call: call_seq
     | "(" expression ")" "." call_seq
     | "precursor" arguments_opt
     | "precursor" arguments_opt "." call_seq
-    | "precursor" "{" TYPE_ID "}" arguments_opt
-    | "precursor" "{" TYPE_ID "}" arguments_opt "." call_seq
-    | "{" TYPE_ID "}" "precursor" arguments_opt
-    | "{" TYPE_ID "}" "precursor" arguments_opt "." call_seq
+    | "precursor" "{" IDENTIFIER "}" arguments_opt
+    | "precursor" "{" IDENTIFIER "}" arguments_opt "." call_seq
+    | "{" IDENTIFIER "}" "precursor" arguments_opt
+    | "{" IDENTIFIER "}" "precursor" arguments_opt "." call_seq
     | call "[" expressions_list "]"
     | bracket_part "[" expressions_list "]"
     ;
@@ -180,8 +180,8 @@ bracket_part: TYPE_INT
     | manifest_tuple
     ;
 
-call_seq: TYPE_ID arguments_opt
-    | call_seq "." TYPE_ID arguments_opt
+call_seq: IDENTIFIER arguments_opt
+    | call_seq "." IDENTIFIER arguments_opt
     ;
 
 arguments_opt: %empty %prec LOWER_THAN_PARENS
@@ -200,8 +200,8 @@ manifest_array: "<<" ">>"
           ;
    
 
-create_instruction: "create" TYPE_ID "." TYPE_ID arguments_opt
-                  | "create" "result" "." TYPE_ID arguments_opt
+create_instruction: "create" IDENTIFIER "." IDENTIFIER arguments_opt
+                  | "create" "result" "." IDENTIFIER arguments_opt
                   ;
                   
 /* Инструкция = команда = стейтмент = одна строчка кода.*/
@@ -258,7 +258,7 @@ inspect_choice: inspect_constant
 
 /* это чтобы в семантике можно было проверить на уникальность */
 inspect_constant: constant_value
-                | TYPE_ID;
+                | IDENTIFIER;
 
 /* CLASS DESCRIPTION SECTION */
 
@@ -315,14 +315,14 @@ feature_list: %empty
             | feature_list constant_definition semi_opt;
 
 /* Список идентификаторов произвольной длинны. Через запятую, т.к. используется в указании доступов. */
-identifier_list: TYPE_ID
-               | identifier_list "," TYPE_ID;
+identifier_list: IDENTIFIER
+               | identifier_list "," IDENTIFIER;
 
 /* Заголовок объявления класса */
-class_definition_header: "class" TYPE_ID  
-            | header_mark "class" TYPE_ID 
-            | "class" TYPE_ID formal_generics
-            | header_mark "class" TYPE_ID formal_generics
+class_definition_header: "class" IDENTIFIER  
+            | header_mark "class" IDENTIFIER 
+            | "class" IDENTIFIER formal_generics
+            | header_mark "class" IDENTIFIER formal_generics
             ;
 
 header_mark:  "frozen"
@@ -341,8 +341,8 @@ formal_generic_list: formal_generic
             ;
 
 formal_generic:
-            TYPE_ID constraint_opt
-            | "frozen" TYPE_ID constraint_opt
+            IDENTIFIER constraint_opt
+            | "frozen" IDENTIFIER constraint_opt
             ;
 
 /*пересмотреть create и rename секции в ограничениях формальных параметров */     
@@ -390,9 +390,9 @@ tuple_define_content_sure_unnamed: definetly_type
                                  | tuple_define_content_sure_unnamed "," type
                                  | identifier_list "," definetly_type;
 
-definetly_type: tuple_type | TYPE_ID actual_generics; // Что-то, что однозначно является типом данных
+definetly_type: tuple_type | IDENTIFIER actual_generics; // Что-то, что однозначно является типом данных
 
-type: TYPE_ID | definetly_type; 
+type: IDENTIFIER | definetly_type; 
 
 
 /* Описание секции о наследовании в классе */
@@ -431,7 +431,7 @@ rename_list: rename_pair
             | rename_list "," rename_pair
             ;
 
-rename_pair: TYPE_ID "as" TYPE_ID
+rename_pair: IDENTIFIER "as" IDENTIFIER
             ;
 
 export_section: %empty
@@ -475,7 +475,7 @@ note_fields_list: note_field
                 | note_fields_list note_field;
 
 /* Одно поле из заметок. TODO: А там только строки могут быть? */
-note_field: TYPE_ID ":" TYPE_STRING;
+note_field: IDENTIFIER ":" TYPE_STRING;
 
 /* Корневая сущность, являющаяся всем кодом в файле эйфеля. */
 eiffel_code: one_class

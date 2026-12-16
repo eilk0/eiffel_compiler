@@ -276,8 +276,8 @@ UTF8_4 [\360-\367][\200-\277][\200-\277][\200-\277]
     memcpy(yylval.identifier.data, yytext, (size_t)yyleng);
     yylval.identifier.data[yyleng]='\0';
     yylval.identifier.length=(size_t)yyleng;
-    printToken("TYPE_ID", yytext);
-    return TYPE_ID;
+    printToken("IDENTIFIER", yytext);
+    return IDENTIFIER;
     }
 
     /* STRINGS & CHARACTERS */
