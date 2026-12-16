@@ -106,6 +106,7 @@ void yyerror(const char* s);
 
 /* Вызов */
 %precedence LOWER_THAN_PARENS
+%precedence "{"
 %left "(" ")"
 %left "[" "]"
 %left "."
@@ -114,15 +115,7 @@ void yyerror(const char* s);
 %%
 
 /* Грамматическая структура арифметических, булевых и бинарных операций */
-expression: TYPE_INT
-    | TYPE_REAL
-    | TYPE_CHAR
-    | TYPE_BOOLEAN
-    | TYPE_STRING
-    | "once" TYPE_STRING /* сомнительно но окэй */
-    | "result"
-    | "current"
-    | "(" expression ")"
+expression: bracket_part %prec LOWER_THAN_PARENS
     | "+" expression %prec KW_NOT
     | "-" expression %prec KW_NOT
     | KW_NOT expression %prec KW_NOT
@@ -139,15 +132,14 @@ expression: TYPE_INT
     | expression "<=" expression
     | expression ">=" expression
     | expression OP_OR expression
-    | expression '|' expression
+    | expression "|" expression
     | expression OP_OR KW_ELSE expression %prec OP_OR
     | expression OP_XOR expression
     | expression OP_AND expression
-    | expression '&' expression
+    | expression "&" expression
     | expression OP_AND KW_THEN expression %prec OP_AND
     | expression KW_IMPLIES expression
-    | call
-    | bracket_part
+    | call %prec LOWER_THAN_PARENS
     | manifest_array
     ;
 
@@ -192,7 +184,7 @@ call_seq: TYPE_ID arguments_opt
     | call_seq "." TYPE_ID arguments_opt
     ;
 
-arguments_opt: %empty
+arguments_opt: %empty %prec LOWER_THAN_PARENS
     | "(" expressions_list_opt ")"
     ;
 
@@ -222,7 +214,9 @@ instruction: assignment
            | inspect_instruction 
            ;
 
-assignment: expression ":=" expression %prec OP_ASSIGN ;
+assignment: call ":=" expression %prec OP_ASSIGN
+    | "result" ":=" expression %prec OP_ASSIGN
+    ;
 
 
 /* реализация структуры: "следование". Последовательность инструкций к выполнению. */
