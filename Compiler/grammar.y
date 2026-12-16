@@ -232,6 +232,8 @@ manifest_array: "<<" ">>"
 
 create_instruction: "create" IDENTIFIER "." one_call
                   | "create" "result" "." one_call
+                  | "create" IDENTIFIER
+                  | "create" "result"
                   ;
                   
 /* Инструкция = команда = стейтмент = одна строчка кода.*/
