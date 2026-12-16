@@ -102,7 +102,7 @@ void yyerror(const char* s);
 %right "^"
 
 /* Унарные арифметические операции */
-%precedence KW_NOT "!" UPLUS UMINUS /* это обозначения чисто для порядка, если что */
+%precedence KW_NOT /* это обозначения чисто для порядка, если что */
 
 /* Вызов */
 %precedence LOWER_THAN_PARENS
@@ -114,56 +114,45 @@ void yyerror(const char* s);
 %%
 
 /* Грамматическая структура арифметических, булевых и бинарных операций */
-
 expression:
 /*Терминальные основные типы*/
-          TYPE_INT %prec LOWER_THAN_PARENS
-          | TYPE_REAL %prec LOWER_THAN_PARENS
-          | TYPE_CHAR %prec LOWER_THAN_PARENS
-          | TYPE_BOOLEAN %prec LOWER_THAN_PARENS
-          | TYPE_STRING %prec LOWER_THAN_PARENS
-          | "once" TYPE_STRING %prec LOWER_THAN_PARENS /*импостер*/
-/*Выажения в скобках*/
-          | "(" expression ")" 
-/*Унарные выражния*/
-          | KW_NOT expression
-          | "!" expression
-          | "+" expression %prec UPLUS
-          | "-" expression %prec UMINUS
-/*Бинарные выражния*/
-          | expression OP_OR expression
-          | expression OP_OR KW_ELSE expression %prec OP_OR
-          | expression OP_XOR expression
-          | expression OP_AND expression
-          | expression OP_AND KW_THEN expression %prec OP_AND
-          | expression "implies" expression
-          | expression "|" expression
-          | expression "&" expression
-          | expression "=" expression
-          | expression "/=" expression
-          | expression "<" expression
-          | expression ">" expression
-          | expression "<=" expression
-          | expression ">=" expression
-          | expression "+" expression
-          | expression "-" expression
-          | expression "*" expression
-          | expression "/" expression
-          | expression "^" expression
-/*Вызовы*/
-          | call %prec LOWER_THAN_PARENS
-/*Инициация массива - может исспользоваться через переопределение оператора(alias) и быть только правым операндом*/
-          | manifest_array
-          | bracket_access %prec LOWER_THAN_PARENS
-/*Кортеж*/
-          | manifest_tuple 
-/*Адресс*/
-          | address
-/*Результ*/
-          | "result" %prec LOWER_THAN_PARENS
-/*Зис*/
-          | "current" %prec LOWER_THAN_PARENS
-          ;
+    TYPE_INT
+    | TYPE_REAL
+    | TYPE_CHAR
+    | TYPE_BOOLEAN
+    | TYPE_STRING
+    | "once" TYPE_STRING /* сомнительно но окэй */
+    | "result"
+    | "current"
+    | "(" expression ")"
+    | "+" expression %prec KW_NOT
+    | "-" expression %prec KW_NOT
+    | KW_NOT expression %prec KW_NOT
+    | "!" expression %prec KW_NOT
+    | expression "+" expression
+    | expression "-" expression
+    | expression "*" expression
+    | expression "/" expression
+    | expression "^" expression
+    | expression "=" expression
+    | expression "/=" expression
+    | expression "<" expression
+    | expression ">" expression
+    | expression "<=" expression
+    | expression ">=" expression
+    | expression OP_OR expression
+    | expression '|' expression
+    | expression OP_OR KW_ELSE expression %prec OP_OR
+    | expression OP_XOR expression
+    | expression OP_AND expression
+    | expression '&' expression
+    | expression OP_AND KW_THEN expression %prec OP_AND
+    | expression KW_IMPLIES expression
+    | manifest_array
+    | manifest_tuple
+    | call
+    // пока без brackets
+    ;
 
 expressions_list: expression
                | expressions_list "," expression;
@@ -180,7 +169,6 @@ call_owner:
       "result"
     | "current"
     | "(" expression ")"
-    | bracket_access
     | call
     | TYPE_INT
     | TYPE_REAL
