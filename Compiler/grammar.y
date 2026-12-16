@@ -114,9 +114,7 @@ void yyerror(const char* s);
 %%
 
 /* Грамматическая структура арифметических, булевых и бинарных операций */
-expression:
-/*Терминальные основные типы*/
-    TYPE_INT
+expression: TYPE_INT
     | TYPE_REAL
     | TYPE_CHAR
     | TYPE_BOOLEAN
@@ -148,10 +146,9 @@ expression:
     | expression '&' expression
     | expression OP_AND KW_THEN expression %prec OP_AND
     | expression KW_IMPLIES expression
-    | manifest_array
-    | manifest_tuple
     | call
-    // пока без brackets
+    | bracket_part
+    | manifest_array
     ;
 
 expressions_list: expression
@@ -174,6 +171,22 @@ call: call_seq
     | "precursor" "{" TYPE_ID "}" arguments_opt "." call_seq
     | "{" TYPE_ID "}" "precursor" arguments_opt
     | "{" TYPE_ID "}" "precursor" arguments_opt "." call_seq
+    | call "[" expressions_list "]"
+    | bracket_part "[" expressions_list "]"
+    ;
+
+/* памагити */
+bracket_part: TYPE_INT
+    | TYPE_REAL
+    | TYPE_CHAR
+    | TYPE_BOOLEAN
+    | TYPE_STRING
+    | "once" TYPE_STRING
+    | "result"
+    | "current"
+    | "(" expression ")"
+    | manifest_tuple
+    ;
 
 call_seq: TYPE_ID arguments_opt
     | call_seq "." TYPE_ID arguments_opt
@@ -182,18 +195,6 @@ call_seq: TYPE_ID arguments_opt
 arguments_opt: %empty
     | "(" expressions_list_opt ")"
     ;
- 
-bracket_access:
-              call "[" expressions_list "]"
-            | TYPE_INT "[" expressions_list "]"
-            | TYPE_REAL "[" expressions_list "]"
-            | TYPE_CHAR "[" expressions_list "]"
-            | TYPE_STRING "[" expressions_list "]"
-            | "once" TYPE_STRING "[" expressions_list "]"
-            | TYPE_BOOLEAN "[" expressions_list "]"
-            | "(" expression ")" "[" expressions_list "]"
-            | bracket_access "[" expressions_list "]"
-            ;
 
 /* FEATURE KINDS SECTION */
 
@@ -213,7 +214,7 @@ create_instruction: "create" TYPE_ID "." TYPE_ID arguments_opt
                   
 /* Инструкция = команда = стейтмент = одна строчка кода.*/
 
-instruction: writable ":=" expression %prec OP_ASSIGN
+instruction: assignment
            | call %prec LOWER_THAN_PARENS
            | create_instruction
            | loop_instruction
@@ -221,10 +222,7 @@ instruction: writable ":=" expression %prec OP_ASSIGN
            | inspect_instruction 
            ;
 
-writable: 
-      type 
-      | "result"
-      ;
+assignment: expression ":=" expression %prec OP_ASSIGN ;
 
 
 /* реализация структуры: "следование". Последовательность инструкций к выполнению. */
