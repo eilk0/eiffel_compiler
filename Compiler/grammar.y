@@ -155,39 +155,33 @@ expression:
     ;
 
 expressions_list: expression
-               | expressions_list "," expression;
+            | expressions_list "," expression
+            ;
+
+expressions_list_opt: %empty
+            | expressions_list
+            ;
 
 /*Вызовы*/
 
-call: 
-    one_call
-    | precursor_call
-    | call_owner "." one_call
+call: call_seq
+    | "result" "." call_seq
+    | "current" "." call_seq
+    | "(" expression ")" "." call_seq
+    | "precursor" arguments_opt
+    | "precursor" arguments_opt "." call_seq
+    | "precursor" "{" TYPE_ID "}" arguments_opt
+    | "precursor" "{" TYPE_ID "}" arguments_opt "." call_seq
+    | "{" TYPE_ID "}" "precursor" arguments_opt
+    | "{" TYPE_ID "}" "precursor" arguments_opt "." call_seq
+
+call_seq: TYPE_ID arguments_opt
+    | call_seq "." TYPE_ID arguments_opt
     ;
 
-call_owner:
-      "result"
-    | "current"
-    | "(" expression ")"
-    | call
-    | TYPE_INT
-    | TYPE_REAL
-    | TYPE_CHAR
-    | TYPE_BOOLEAN
-    | TYPE_STRING
+arguments_opt: %empty
+    | "(" expressions_list_opt ")"
     ;
-
-one_call: 
-        TYPE_ID %prec LOWER_THAN_PARENS
-        | TYPE_ID "(" expressions_list ")"
-        | TYPE_ID "(" ")"
-        ;
-
-precursor_call: "precursor" %prec LOWER_THAN_PARENS
-              | "precursor" "(" expressions_list ")"
-              | "precursor" "{" TYPE_ID "}" %prec LOWER_THAN_PARENS
-              | "precursor" "{" TYPE_ID "}" "(" expressions_list ")"
-                ;
  
 bracket_access:
               call "[" expressions_list "]"
