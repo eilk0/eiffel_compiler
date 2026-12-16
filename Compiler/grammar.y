@@ -194,11 +194,6 @@ bracket_access:
             | "(" expression ")" "[" expressions_list "]"
             | bracket_access "[" expressions_list "]"
             ;
-   
-address:
-    "$" TYPE_ID
-    ;
-
 
 /* FEATURE KINDS SECTION */
 
