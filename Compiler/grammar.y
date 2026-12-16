@@ -207,8 +207,8 @@ manifest_array: "<<" ">>"
           ;
    
 
-create_instruction: "create" TYPE_ID "." one_call
-                  | "create" "result" "." one_call
+create_instruction: "create" TYPE_ID "." TYPE_ID arguments_opt
+                  | "create" "result" "." TYPE_ID arguments_opt
                   ;
                   
 /* Инструкция = команда = стейтмент = одна строчка кода.*/
