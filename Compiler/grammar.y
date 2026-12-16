@@ -115,7 +115,11 @@ void yyerror(const char* s);
 %%
 
 /* Грамматическая структура арифметических, булевых и бинарных операций */
-expression: bracket_part %prec LOWER_THAN_PARENS
+expression: TYPE_INT
+    | TYPE_REAL
+    | TYPE_CHAR
+    | TYPE_BOOLEAN
+    | bracket_part %prec LOWER_THAN_PARENS
     | "+" expression %prec KW_NOT
     | "-" expression %prec KW_NOT
     | KW_NOT expression %prec KW_NOT
@@ -167,18 +171,14 @@ call: call_seq
     | bracket_part "[" expressions_list "]"
     ;
 
-/* памагити */
-bracket_part: TYPE_INT
-    | TYPE_REAL
-    | TYPE_CHAR
-    | TYPE_BOOLEAN
-    | TYPE_STRING
+/* для решения конфликта shift/reduce в call (путается с expression). если можно решить по-другому -- буду рада, пока так. */
+bracket_part: TYPE_STRING
     | "once" TYPE_STRING
     | "result"
-    | "current"
     | "(" expression ")"
     | manifest_tuple
     ;
+
 
 call_seq: IDENTIFIER arguments_opt
     | call_seq "." IDENTIFIER arguments_opt
