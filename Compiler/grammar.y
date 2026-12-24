@@ -145,6 +145,11 @@ expression:
           | expression "/" expression
           | expression "^" expression
           | reference
+          /* Инлайн-конструкторы */
+          | "create" "{" IDENTIFIER "}" "(" expressions_list ")" %prec UNARY_OPERATOR
+          | "create" "{" IDENTIFIER "}" "(" ")" %prec UNARY_OPERATOR
+          | "create" "{" IDENTIFIER "}" %prec UNARY_OPERATOR
+          /* прочие типы */
           | manifest_array // Инициация массива - может исспользоваться через переопределение оператора(alias) и быть только правым операндом
           | bracket_access %prec UNARY_OPERATOR
           | manifest_tuple // Используется аналигично manifest_array
