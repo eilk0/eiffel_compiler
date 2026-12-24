@@ -84,15 +84,13 @@ void yyerror(const char* s);
 /* Внутри одного %left или %right порядок не имеет никакого значения. */
 /* Порядок строк %left или %right определяет приоритет оператров: чем номер строки больше, тем больше приоритет этих операций. */
 
-/* Вызов */
-%precedence "."
-%left "(" ")" 
-%left "[" "]"
+// Приравнивение имеет самый низкий приоритет. Осуществляется в последнюю очередь
+%precedence ":="
 
-%precedence FEATURE_WITHOUT_PARAMETERS % вызовы без параметров имеют приоритет меньше чем вызовы с параметрами, приоритет которых определен %left "(" ")" 
+/* Вызовы с опущенными скобками менее приоритетны, чем вызовы со скобками (избегание балтающихся параметров) */ 
+%precedence FEATURE_WITHOUT_PARAMETERS 
 
 /* Логические операции */
-%precedence OP_ASSIGN
 %left "implies" /* Да он левосторонний */
 %left OP_OR OP_XOR "|"
 %left OP_AND "&"
@@ -109,22 +107,26 @@ void yyerror(const char* s);
 %right "^"
 
 /* Унарные арифметические операции */
-%precedence JUST_A_VALUE
 %precedence KW_NOT "!" UNARY_OPERATOR /* это обозначения чисто для порядка, если что */
+
+/* Вызов */
+%left "[" "]"
+%left "(" ")" 
+%precedence "."
 
 %%
 
 expression:
 /*Терминальные основные типы*/
-          TYPE_INT %prec JUST_A_VALUE
-          | TYPE_REAL %prec JUST_A_VALUE
-          | TYPE_CHAR %prec JUST_A_VALUE
-          | TYPE_BOOLEAN %prec JUST_A_VALUE
-          | TYPE_STRING %prec JUST_A_VALUE
-          | "once" TYPE_STRING %prec JUST_A_VALUE
+          TYPE_INT
+          | TYPE_REAL
+          | TYPE_CHAR
+          | TYPE_BOOLEAN
+          | TYPE_STRING
+          | "once" TYPE_STRING
 /*Унарные выражния*/
-          | "not" expression %prec UNARY_OPERATOR
-          | "!" expression %prec UNARY_OPERATOR
+          | "not" expression
+          | "!" expression
           | "+" expression %prec UNARY_OPERATOR
           | "-" expression %prec UNARY_OPERATOR
 /*Бинарные выражния*/
@@ -147,9 +149,10 @@ expression:
           | expression "*" expression
           | expression "/" expression
           | expression "^" expression
-          /* прочие типы */
+/* прочие типы */
           | manifest_array // Инициация массива - может исспользоваться через переопределение оператора(alias) и быть только правым операндом
-          | reference_any %prec UNARY_OPERATOR
+          | reference_method // Вызов функции
+          | reference_object // Ссылка на объект
           | manifest_tuple // Используется аналигично manifest_array
           ;
 
@@ -163,30 +166,22 @@ reference_object: "current" %prec FEATURE_WITHOUT_PARAMETERS
                 | "create" "{" IDENTIFIER "}" "(" expressions_list ")"
                 | "create" "{" IDENTIFIER "}" "(" ")"
                 | "create" "{" IDENTIFIER "}" %prec FEATURE_WITHOUT_PARAMETERS
-                | reference_any "[" expressions_list "]"
+                | reference_object "[" expressions_list "]"
+                | reference_method "[" expressions_list "]"
                 | TYPE_STRING "[" expressions_list "]"
                 | "once" TYPE_STRING "[" expressions_list "]"
                 | "(" expression ")";
     
 reference_method: IDENTIFIER %prec FEATURE_WITHOUT_PARAMETERS
-                | reference_any "." IDENTIFIER %prec FEATURE_WITHOUT_PARAMETERS
-                | reference_any "." IDENTIFIER "(" ")"
-                | reference_any "." IDENTIFIER "(" expressions_list ")"
                 | "precursor" %prec FEATURE_WITHOUT_PARAMETERS
                 | "precursor" "(" ")"
                 | "precursor" "(" expressions_list ")"
                 | "precursor" "{" IDENTIFIER "}" %prec FEATURE_WITHOUT_PARAMETERS
                 | "precursor" "{" IDENTIFIER "}" "(" ")"
                 | "precursor" "{" IDENTIFIER "}" "(" expressions_list ")"
-                | expression "." IDENTIFIER %prec FEATURE_WITHOUT_PARAMETERS
-                | expression "." IDENTIFIER "(" ")"
-                | expression "." IDENTIFIER "(" expressions_list ")";
-
-reference_any: reference_object | reference_method;
-
-
-/* FEATURE KINDS SECTION */
-
+                | reference_object "." IDENTIFIER %prec FEATURE_WITHOUT_PARAMETERS
+                | reference_object "." IDENTIFIER "(" ")"
+                | reference_object "." IDENTIFIER "(" expressions_list ")";
 
 manifest_tuple: "[" "]"
             | "[" expressions_list "]"
@@ -209,18 +204,14 @@ create_instruction: "create" IDENTIFIER "." IDENTIFIER %prec FEATURE_WITHOUT_PAR
                   
 /* Инструкция = команда = стейтмент = одна строчка кода.*/
 
-instruction: writable ":=" expression %prec OP_ASSIGN
-           | reference_method %prec UNARY_OPERATOR
+instruction: reference_object ":=" expression
+           | reference_method ":=" expression
+           | reference_method
            | create_instruction
            | loop_instruction
            | if_instruction
            | inspect_instruction 
            ;
-
-writable: 
-      type 
-      | "result"
-      ;
 
 
 /* реализация структуры: "следование". Последовательность инструкций к выполнению. */
