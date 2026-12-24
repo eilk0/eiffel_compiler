@@ -173,6 +173,8 @@ reference_object: "current" %prec FEATURE_WITHOUT_PARAMETERS
                 | "(" expression ")";
     
 reference_method: IDENTIFIER %prec FEATURE_WITHOUT_PARAMETERS
+                | IDENTIFIER "(" ")"
+                | IDENTIFIER "(" expressions_list ")"
                 | "precursor" %prec FEATURE_WITHOUT_PARAMETERS
                 | "precursor" "(" ")"
                 | "precursor" "(" expressions_list ")"
@@ -181,7 +183,10 @@ reference_method: IDENTIFIER %prec FEATURE_WITHOUT_PARAMETERS
                 | "precursor" "{" IDENTIFIER "}" "(" expressions_list ")"
                 | reference_object "." IDENTIFIER %prec FEATURE_WITHOUT_PARAMETERS
                 | reference_object "." IDENTIFIER "(" ")"
-                | reference_object "." IDENTIFIER "(" expressions_list ")";
+                | reference_object "." IDENTIFIER "(" expressions_list ")"
+                | reference_method "." IDENTIFIER %prec FEATURE_WITHOUT_PARAMETERS
+                | reference_method "." IDENTIFIER "(" ")"
+                | reference_method "." IDENTIFIER "(" expressions_list ")";
 
 manifest_tuple: "[" "]"
             | "[" expressions_list "]"
