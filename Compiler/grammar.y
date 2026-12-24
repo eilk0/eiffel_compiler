@@ -274,7 +274,7 @@ named_variables_list: identifier_list ":" type semi_opt | named_variables_list i
 
 local_method_variables_opt: %empty | "local" | "local" named_variables_list;
 
-routine_body_section: do_end_section | once_end_section | "deffered" "end";
+routine_body_section: do_end_section | once_end_section | "deferred" "end";
 
 convert_opt: %empty | "convert";
 
