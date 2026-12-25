@@ -16,7 +16,7 @@ void yyerror(const char* s);
 %token KW_CREATE "create" KW_CURRENT "current" KW_DEBUG KW_DEFERRED "deferred" KW_DO "do"
 %token KW_EXPORT "export" KW_EXTERNAL KW_FEATURE "feature" KW_FROM KW_FROZEN "frozen"
 %token KW_IF KW_IMPLIES "implies" KW_INHERIT "inherit" KW_INSPECT KW_INVARIANT
-%token KW_LIKE KW_LOCAL "local" KW_LOOP KW_NOT KW_NOTE "note"
+%token KW_LIKE KW_LOCAL "local" KW_LOOP KW_NOT "not" KW_NOTE "note"
 %token KW_OBSOLETE KW_OLD KW_ONCE "once" KW_ONLY KW_PRECURSOR "precursor"
 %token KW_REDEFINE "redefine" KW_RENAME "rename" KW_REQUIRE KW_RESCUE KW_RESULT "result"
 %token KW_RETRY KW_SELECT "select" KW_SEPARATE KW_THEN KW_TUPLE "tuple"
@@ -29,7 +29,7 @@ void yyerror(const char* s);
 %token OP_LBRACE "{" OP_RBRACE "}" OP_COMMA "," OP_COLON ":" OP_SEMICOLON ";"
 %token OP_POINT "." OP_ATSIGN "@" OP_QUESTION "?" OP_TILDE "~" OP_EXCLAMATION "!"
 %token OP_HASH "#" OP_DOLLAR "$" OP_PERCENT "%" OP_AMPERSAND "&" OP_VBAR "|"
-%token OP_CARET "^" OP_AND OP_OR OP_XOR
+%token OP_CARET "^" OP_AND "and" OP_OR "or" OP_XOR "xor"
 %token OP_RANGE ".."
 
 %union {
@@ -84,8 +84,13 @@ void yyerror(const char* s);
 /* Внутри одного %left или %right порядок не имеет никакого значения. */
 /* Порядок строк %left или %right определяет приоритет оператров: чем номер строки больше, тем больше приоритет этих операций. */
 
+// Приравнивение имеет самый низкий приоритет. Осуществляется в последнюю очередь
+%precedence ":="
+
+/* Вызовы с опущенными скобками менее приоритетны, чем вызовы со скобками (избегание балтающихся параметров) */ 
+%precedence FEATURE_WITHOUT_PARAMETERS 
+
 /* Логические операции */
-%precedence OP_ASSIGN
 %left "implies" /* Да он левосторонний */
 %left OP_OR OP_XOR "|"
 %left OP_AND "&"
@@ -102,40 +107,34 @@ void yyerror(const char* s);
 %right "^"
 
 /* Унарные арифметические операции */
-%precedence KW_NOT "!" UPLUS UMINUS /* это обозначения чисто для порядка, если что */
+%precedence KW_NOT "!" UNARY_OPERATOR /* это обозначения чисто для порядка, если что */
 
 /* Вызов */
-%precedence LOWER_THAN_PARENS
-%left "(" ")"
 %left "[" "]"
-%left "."
-
+%left "(" ")" 
+%precedence "."
 
 %%
 
-/* Грамматическая структура арифметических, булевых и бинарных операций */
-
 expression:
 /*Терминальные основные типы*/
-          TYPE_INT %prec LOWER_THAN_PARENS
-          | TYPE_REAL %prec LOWER_THAN_PARENS
-          | TYPE_CHAR %prec LOWER_THAN_PARENS
-          | TYPE_BOOLEAN %prec LOWER_THAN_PARENS
-          | TYPE_STRING %prec LOWER_THAN_PARENS
-          | "once" TYPE_STRING %prec LOWER_THAN_PARENS /*импостер*/
-/*Выажения в скобках*/
-          | "(" expression ")" 
+          TYPE_INT
+          | TYPE_REAL
+          | TYPE_CHAR
+          | TYPE_BOOLEAN
+          | TYPE_STRING
+          | "once" TYPE_STRING
 /*Унарные выражния*/
-          | KW_NOT expression
+          | "not" expression
           | "!" expression
-          | "+" expression %prec UPLUS
-          | "-" expression %prec UMINUS
+          | "+" expression %prec UNARY_OPERATOR
+          | "-" expression %prec UNARY_OPERATOR
 /*Бинарные выражния*/
-          | expression OP_OR expression
-          | expression OP_OR KW_ELSE expression %prec OP_OR
-          | expression OP_XOR expression
-          | expression OP_AND expression
-          | expression OP_AND KW_THEN expression %prec OP_AND
+          | expression "or" expression
+          | expression "or" KW_ELSE expression %prec OP_OR
+          | expression "xor" expression
+          | expression "and" expression
+          | expression "and" KW_THEN expression %prec OP_AND
           | expression "implies" expression
           | expression "|" expression
           | expression "&" expression
@@ -150,17 +149,11 @@ expression:
           | expression "*" expression
           | expression "/" expression
           | expression "^" expression
-/*Вызовы*/
-          | call %prec LOWER_THAN_PARENS
-/*Инициация массива - может исспользоваться через переопределение оператора(alias) и быть только правым операндом*/
-          | manifest_array
-          | bracket_access %prec LOWER_THAN_PARENS
-/*Кортеж*/
-          | manifest_tuple 
-/*Результ*/
-          | "result" %prec LOWER_THAN_PARENS
-/*Зис*/
-          | "current" %prec LOWER_THAN_PARENS
+/* прочие типы */
+          | manifest_array // Инициация массива - может исспользоваться через переопределение оператора(alias) и быть только правым операндом
+          | reference_method // Вызов функции
+          | reference_object // Ссылка на объект
+          | manifest_tuple // Используется аналигично manifest_array
           ;
 
 expressions_list: expression
@@ -168,51 +161,32 @@ expressions_list: expression
 
 /*Вызовы*/
 
-call: 
-    one_call
-    | precursor_call
-    | call_owner "." one_call
-    ;
-
-call_owner:
-      "result"
-    | "current"
-    | "(" expression ")"
-    | bracket_access
-    | call
-    | TYPE_INT
-    | TYPE_REAL
-    | TYPE_CHAR
-    | TYPE_BOOLEAN
-    | TYPE_STRING
-    ;
-
-one_call: 
-        IDENTIFIER %prec LOWER_THAN_PARENS
-        | IDENTIFIER "(" expressions_list ")"
-        | IDENTIFIER "(" ")"
-        ;
-
-precursor_call: "precursor" %prec LOWER_THAN_PARENS
-              | "precursor" "(" expressions_list ")"
-              | "precursor" "{" IDENTIFIER "}" %prec LOWER_THAN_PARENS
-              | "precursor" "{" IDENTIFIER "}" "(" expressions_list ")"
-                ;
- 
-bracket_access:
-              call "[" expressions_list "]"
-            | TYPE_INT "[" expressions_list "]"
-            | TYPE_REAL "[" expressions_list "]"
-            | TYPE_CHAR "[" expressions_list "]"
-            | TYPE_STRING "[" expressions_list "]"
-            | "once" TYPE_STRING "[" expressions_list "]"
-            | TYPE_BOOLEAN "[" expressions_list "]"
-            | "(" expression ")" "[" expressions_list "]"
-            | bracket_access "[" expressions_list "]"
-            ;
-
-/* FEATURE KINDS SECTION */
-
+reference_object: "current" %prec FEATURE_WITHOUT_PARAMETERS
+                | "result" %prec FEATURE_WITHOUT_PARAMETERS
+                | "create" "{" IDENTIFIER "}" "(" expressions_list ")"
+                | "create" "{" IDENTIFIER "}" "(" ")"
+                | "create" "{" IDENTIFIER "}" %prec FEATURE_WITHOUT_PARAMETERS
+                | reference_object "[" expressions_list "]"
+                | reference_method "[" expressions_list "]"
+                | TYPE_STRING "[" expressions_list "]"
+                | "once" TYPE_STRING "[" expressions_list "]"
+                | "(" expression ")";
+    
+reference_method: IDENTIFIER %prec FEATURE_WITHOUT_PARAMETERS
+                | IDENTIFIER "(" ")"
+                | IDENTIFIER "(" expressions_list ")"
+                | "precursor" %prec FEATURE_WITHOUT_PARAMETERS
+                | "precursor" "(" ")"
+                | "precursor" "(" expressions_list ")"
+                | "precursor" "{" IDENTIFIER "}" %prec FEATURE_WITHOUT_PARAMETERS
+                | "precursor" "{" IDENTIFIER "}" "(" ")"
+                | "precursor" "{" IDENTIFIER "}" "(" expressions_list ")"
+                | reference_object "." IDENTIFIER %prec FEATURE_WITHOUT_PARAMETERS
+                | reference_object "." IDENTIFIER "(" ")"
+                | reference_object "." IDENTIFIER "(" expressions_list ")"
+                | reference_method "." IDENTIFIER %prec FEATURE_WITHOUT_PARAMETERS
+                | reference_method "." IDENTIFIER "(" ")"
+                | reference_method "." IDENTIFIER "(" expressions_list ")";
 
 manifest_tuple: "[" "]"
             | "[" expressions_list "]"
@@ -223,26 +197,26 @@ manifest_array: "<<" ">>"
           ;
    
 
-create_instruction: "create" IDENTIFIER "." one_call
-                  | "create" "result" "." one_call
+create_instruction: "create" IDENTIFIER "." IDENTIFIER %prec FEATURE_WITHOUT_PARAMETERS
+                  | "create" IDENTIFIER "." IDENTIFIER "(" ")"
+                  | "create" IDENTIFIER "." IDENTIFIER "(" expressions_list ")"
+                  | "create" "result" "." IDENTIFIER %prec FEATURE_WITHOUT_PARAMETERS
+                  | "create" "result" "." IDENTIFIER "(" ")"
+                  | "create" "result" "." IDENTIFIER "(" expressions_list ")"
                   | "create" IDENTIFIER
                   | "create" "result"
                   ;
                   
 /* Инструкция = команда = стейтмент = одна строчка кода.*/
 
-instruction: writable ":=" expression %prec OP_ASSIGN
-           | call %prec LOWER_THAN_PARENS
+instruction: reference_object ":=" expression
+           | reference_method ":=" expression
+           | reference_method
            | create_instruction
            | loop_instruction
            | if_instruction
            | inspect_instruction 
            ;
-
-writable: 
-      type 
-      | "result"
-      ;
 
 
 /* реализация структуры: "следование". Последовательность инструкций к выполнению. */
@@ -305,7 +279,7 @@ named_variables_list: identifier_list ":" type semi_opt | named_variables_list i
 
 local_method_variables_opt: %empty | "local" | "local" named_variables_list;
 
-routine_body_section: do_end_section | once_end_section | "deffered" "end";
+routine_body_section: do_end_section | once_end_section | "deferred" "end";
 
 convert_opt: %empty | "convert";
 
