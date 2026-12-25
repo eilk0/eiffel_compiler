@@ -107,7 +107,7 @@ void yyerror(const char* s);
 %right "^"
 
 /* Унарные арифметические операции */
-%precedence KW_NOT "!" UNARY_OPERATOR /* это обозначения чисто для порядка, если что */
+%precedence KW_NOT KW_OLD "!" UNARY_OPERATOR /* это обозначения чисто для порядка, если что */
 
 /* Вызов */
 %left "[" "]"
@@ -126,6 +126,7 @@ expression:
           | "once" TYPE_STRING
 /*Унарные выражния*/
           | "not" expression
+          | KW_OLD expression
           | "!" expression
           | "+" expression %prec UNARY_OPERATOR
           | "-" expression %prec UNARY_OPERATOR
