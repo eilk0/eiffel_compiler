@@ -89,7 +89,11 @@ void yyerror(const char* s);
 %precedence ":="
 
 /* Вызовы с опущенными скобками менее приоритетны, чем вызовы со скобками (избегание балтающихся параметров) */ 
+
+%precedence REQUIRE_END
+%precedence "once"
 %precedence FEATURE_WITHOUT_PARAMETERS 
+
 
 /* Логические операции */
 %left "implies" /* Да он левосторонний */
@@ -171,7 +175,7 @@ reference_object: "current" %prec FEATURE_WITHOUT_PARAMETERS
                 | "create" "{" IDENTIFIER "}" %prec FEATURE_WITHOUT_PARAMETERS
                 | reference_object "[" expressions_list "]"
                 | reference_method "[" expressions_list "]"
-                | TYPE_STRING "[" expressions_list "]"
+                | TYPE_STRING "[" expressions_list "]" 
                 | "once" TYPE_STRING "[" expressions_list "]"
                 | "(" expression ")";
     
@@ -265,7 +269,7 @@ inspect_constant: constant_value
 
 /* CLASS DESCRIPTION SECTION */
 
-// once_end_section: "once" instruction_list "end"
+// once_end_section: "once" instruction_list "end" 
 //                 | "once" instruction_list rescue_section "end"
 //                 ;
 
@@ -275,10 +279,10 @@ inspect_constant: constant_value
 
 /* контракты */
 /* require - предусловие */
-require_opt: %empty
-            | KW_REQUIRE assertion
-            | KW_REQUIRE KW_ELSE assertion
-            ;
+require:
+      KW_REQUIRE assertion %prec REQUIRE_END
+    | KW_REQUIRE KW_ELSE assertion %prec REQUIRE_END
+    ;
 
 /* ensure - постусловие */
 ensure_opt: %empty
@@ -305,13 +309,23 @@ assertion: %empty
 
 named_variables_list: identifier_list ":" type semi_opt | named_variables_list identifier_list ":" type semi_opt;
 
-local_method_variables_opt: %empty | "local" | "local" named_variables_list;
+local_method_variables: "local" | "local" named_variables_list;
 
-routine_section: require_opt local_method_variables_opt routine_body_section ensure_opt rescue_opt "end";
-routine_body_section: "do" instruction_list
-                | "once" instruction_list
-                | "deferred"
+routine_section:  "do" instruction_list ensure_opt rescue_opt "end" 
+                | "once" instruction_list ensure_opt rescue_opt "end"     
+                | "deferred" ensure_opt rescue_opt "end"
+                | require  "do" instruction_list  ensure_opt rescue_opt "end"
+                | require  "once" instruction_list  ensure_opt rescue_opt "end"
+                | require  "deferred" ensure_opt rescue_opt "end"
+                | local_method_variables "do" instruction_list ensure_opt rescue_opt "end"
+                | local_method_variables "once" instruction_list  ensure_opt rescue_opt "end"
+                | local_method_variables "deferred" ensure_opt rescue_opt "end"
+                | require local_method_variables "do" instruction_list ensure_opt rescue_opt "end"
+                | require local_method_variables "once" instruction_list  ensure_opt rescue_opt "end"
+                | require local_method_variables "deferred" ensure_opt rescue_opt "end"
                 ;
+
+
 
 convert_opt: %empty | "convert";
 
