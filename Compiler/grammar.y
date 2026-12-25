@@ -270,10 +270,35 @@ do_end_section: "do" instruction_list "end"
             | "do" instruction_list rescue_section "end"
             ;
 
-rescue_section: 
-            KW_RESCUE instruction_list
+/* контракты */
+/* require - предусловие */
+require_opt: %empty
+            | KW_REQUIRE assertion
+            | KW_REQUIRE KW_ELSE assertion
+            ;
+
+/* ensure - постусловие */
+ensure_opt: %empty
+            | KW_ENSURE assertion only_opt
+            | KW_ENSURE KW_THEN assertion only_opt;
+            ;
+only_opt: %empty
+         | KW_ONLY
+         | KW_ONLY identifier_list;
+
+invariant_opt: %empty
+            | KW_INVARIANT assertion
+            ;
+rescue_opt: %empty | rescue_section;
+rescue_section: KW_RESCUE instruction_list
             | KW_RESCUE instruction_list KW_RETRY
             ;
+
+assertion: %empty
+        | assertion expression
+        | assertion IDENTIFIER ":" expression
+        | assertion ";"
+        ;
 
 named_variables_list: identifier_list ":" type semi_opt | named_variables_list identifier_list ":" type semi_opt;
 
