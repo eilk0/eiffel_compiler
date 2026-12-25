@@ -269,14 +269,6 @@ inspect_constant: constant_value
 
 /* CLASS DESCRIPTION SECTION */
 
-// once_end_section: "once" instruction_list "end" 
-//                 | "once" instruction_list rescue_section "end"
-//                 ;
-
-// do_end_section: "do" instruction_list "end"
-//             | "do" instruction_list rescue_section "end"
-//             ;
-
 /* контракты */
 /* require - предусловие */
 require:
