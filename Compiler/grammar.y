@@ -85,10 +85,15 @@ void yyerror(const char* s);
 /* Порядок строк %left или %right определяет приоритет оператров: чем номер строки больше, тем больше приоритет этих операций. */
 
 // Приравнивение имеет самый низкий приоритет. Осуществляется в последнюю очередь
+%precedence ASSERTION
 %precedence ":="
 
 /* Вызовы с опущенными скобками менее приоритетны, чем вызовы со скобками (избегание балтающихся параметров) */ 
+
+%precedence REQUIRE_END
+%precedence "once"
 %precedence FEATURE_WITHOUT_PARAMETERS 
+
 
 /* Логические операции */
 %left "implies" /* Да он левосторонний */
@@ -107,9 +112,10 @@ void yyerror(const char* s);
 %right "^"
 
 /* Унарные арифметические операции */
-%precedence KW_NOT "!" UNARY_OPERATOR /* это обозначения чисто для порядка, если что */
+%precedence KW_NOT KW_OLD "!" UNARY_OPERATOR /* это обозначения чисто для порядка, если что */
 
 /* Вызов */
+%precedence REFERENCE_EXPR
 %left "[" "]"
 %left "(" ")" 
 %precedence "."
@@ -122,10 +128,11 @@ expression:
           | TYPE_REAL
           | TYPE_CHAR
           | TYPE_BOOLEAN
-          | TYPE_STRING
-          | "once" TYPE_STRING
+          | TYPE_STRING %prec REFERENCE_EXPR // чтобы не было конфликта с reference_object
+          | "once" TYPE_STRING %prec REFERENCE_EXPR
 /*Унарные выражния*/
           | "not" expression
+          | KW_OLD expression
           | "!" expression
           | "+" expression %prec UNARY_OPERATOR
           | "-" expression %prec UNARY_OPERATOR
@@ -151,8 +158,8 @@ expression:
           | expression "^" expression
 /* прочие типы */
           | manifest_array // Инициация массива - может исспользоваться через переопределение оператора(alias) и быть только правым операндом
-          | reference_method // Вызов функции
-          | reference_object // Ссылка на объект
+          | reference_method %prec REFERENCE_EXPR // Вызов функции
+          | reference_object %prec REFERENCE_EXPR // Ссылка на объект
           | manifest_tuple // Используется аналигично manifest_array
           ;
 
@@ -168,7 +175,7 @@ reference_object: "current" %prec FEATURE_WITHOUT_PARAMETERS
                 | "create" "{" IDENTIFIER "}" %prec FEATURE_WITHOUT_PARAMETERS
                 | reference_object "[" expressions_list "]"
                 | reference_method "[" expressions_list "]"
-                | TYPE_STRING "[" expressions_list "]"
+                | TYPE_STRING "[" expressions_list "]" 
                 | "once" TYPE_STRING "[" expressions_list "]"
                 | "(" expression ")";
     
@@ -262,40 +269,72 @@ inspect_constant: constant_value
 
 /* CLASS DESCRIPTION SECTION */
 
-once_end_section: "once" instruction_list "end"
-                | "once" instruction_list rescue_section "end"
-                ;
+/* контракты */
+/* require - предусловие */
+require:
+      KW_REQUIRE assertion %prec REQUIRE_END
+    | KW_REQUIRE KW_ELSE assertion %prec REQUIRE_END
+    ;
 
-do_end_section: "do" instruction_list "end"
-            | "do" instruction_list rescue_section "end"
+/* ensure - постусловие */
+ensure_opt: %empty
+            | KW_ENSURE assertion only_opt
+            | KW_ENSURE KW_THEN assertion only_opt;
             ;
+only_opt: %empty
+         | KW_ONLY
+         | KW_ONLY identifier_list;
 
-rescue_section: 
-            KW_RESCUE instruction_list
+invariant_opt: %empty
+            | KW_INVARIANT assertion
+            ;
+rescue_opt: %empty | rescue_section;
+rescue_section: KW_RESCUE instruction_list
             | KW_RESCUE instruction_list KW_RETRY
             ;
 
+assertion: %empty
+        | assertion expression %prec ASSERTION
+        | assertion IDENTIFIER ":" expression %prec ASSERTION
+        | assertion ";"
+        ;
+
 named_variables_list: identifier_list ":" type semi_opt | named_variables_list identifier_list ":" type semi_opt;
 
-local_method_variables_opt: %empty | "local" | "local" named_variables_list;
+local_method_variables: "local" | "local" named_variables_list;
 
-routine_body_section: do_end_section | once_end_section | "deferred" "end";
+routine_section:  "do" instruction_list ensure_opt rescue_opt "end" 
+                | "once" instruction_list ensure_opt rescue_opt "end"     
+                | "deferred" ensure_opt rescue_opt "end"
+                | require  "do" instruction_list  ensure_opt rescue_opt "end"
+                | require  "once" instruction_list  ensure_opt rescue_opt "end"
+                | require  "deferred" ensure_opt rescue_opt "end"
+                | local_method_variables "do" instruction_list ensure_opt rescue_opt "end"
+                | local_method_variables "once" instruction_list  ensure_opt rescue_opt "end"
+                | local_method_variables "deferred" ensure_opt rescue_opt "end"
+                | require local_method_variables "do" instruction_list ensure_opt rescue_opt "end"
+                | require local_method_variables "once" instruction_list  ensure_opt rescue_opt "end"
+                | require local_method_variables "deferred" ensure_opt rescue_opt "end"
+                ;
+
+
 
 convert_opt: %empty | "convert";
 
 feature_definition_instruction: identifier_list ":" type  // простое объявление 1+ полей
-            | identifier_list ":" type local_method_variables_opt routine_body_section // Объявление 1+ функции без аргументов
-            | identifier_list "(" ")" ":" type local_method_variables_opt routine_body_section // альтернативное объявление 1+ функции без аргументов
-            | identifier_list "(" named_variables_list ")" ":" type local_method_variables_opt routine_body_section // объявление 1+ функции с аргументами
-            | identifier_list local_method_variables_opt routine_body_section // Объявление 1+ процедуры без аргументов
-            | identifier_list "(" named_variables_list ")" local_method_variables_opt routine_body_section // объявление 1+ процедуры с аргументами
+            | identifier_list ":" type routine_section // Объявление 1+ функции без аргументов
+            | identifier_list "(" ")" ":" type routine_section // альтернативное объявление 1+ функции без аргументов
+            | identifier_list "(" named_variables_list ")" ":" type routine_section // объявление 1+ функции с аргументами
+            | identifier_list routine_section // Объявление 1+ процедуры без аргументов
+            | identifier_list "(" named_variables_list ")" routine_section // объявление 1+ процедуры с аргументами
 
             // Объявления алиасов (перегрузки) отличается только частью: "alias" TYPE_STRING convert_opt
-            | identifier_list "alias" TYPE_STRING convert_opt ":" type local_method_variables_opt routine_body_section // Объявление 1+ функции без аргументов
-            | identifier_list "alias" TYPE_STRING convert_opt "(" ")" ":" type local_method_variables_opt routine_body_section // альтернативное объявление 1+ функции без аргументов
-            | identifier_list "alias" TYPE_STRING convert_opt "(" named_variables_list ")" ":" type local_method_variables_opt routine_body_section // объявление 1+ функции с аргументами
-            | identifier_list "alias" TYPE_STRING convert_opt local_method_variables_opt routine_body_section // Объявление 1+ процедуры без аргументов
-            | identifier_list "alias" TYPE_STRING convert_opt "(" named_variables_list ")" local_method_variables_opt routine_body_section; // объявление 1+ процедуры с аргументами
+            | identifier_list "alias" TYPE_STRING convert_opt ":" type routine_section // Объявление 1+ функции без аргументов
+            | identifier_list "alias" TYPE_STRING convert_opt "(" ")" ":" type routine_section // альтернативное объявление 1+ функции без аргументов
+            | identifier_list "alias" TYPE_STRING convert_opt "(" named_variables_list ")" ":" type routine_section // объявление 1+ функции с аргументами
+            | identifier_list "alias" TYPE_STRING convert_opt routine_section // Объявление 1+ процедуры без аргументов
+            | identifier_list "alias" TYPE_STRING convert_opt "(" named_variables_list ")" routine_section // объявление 1+ процедуры с аргументами
+            ;
 
 constant_value: TYPE_INT /* Константный атрибут класса (значение задаётся литералом) */
               | TYPE_REAL
@@ -462,7 +501,7 @@ multiple_class_features_sections: %empty
                                 | multiple_class_features_sections class_features_section;
 
 /* Полное описание объявления класса */
-class_definition: class_definition_header class_inheritance_section class_constructors_section multiple_class_features_sections "end";
+class_definition: class_definition_header class_inheritance_section class_constructors_section multiple_class_features_sections invariant_opt "end";
 
 
 /* EIFFEL LANGUAGE FILE STRUCTURE */
