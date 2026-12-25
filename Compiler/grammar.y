@@ -111,6 +111,7 @@ void yyerror(const char* s);
 %precedence KW_NOT KW_OLD "!" UNARY_OPERATOR /* это обозначения чисто для порядка, если что */
 
 /* Вызов */
+%precedence REFERENCE_EXPR
 %left "[" "]"
 %left "(" ")" 
 %precedence "."
@@ -123,8 +124,8 @@ expression:
           | TYPE_REAL
           | TYPE_CHAR
           | TYPE_BOOLEAN
-          | TYPE_STRING
-          | "once" TYPE_STRING
+          | TYPE_STRING %prec REFERENCE_EXPR // чтобы не было конфликта с reference_object
+          | "once" TYPE_STRING %prec REFERENCE_EXPR
 /*Унарные выражния*/
           | "not" expression
           | KW_OLD expression
@@ -153,8 +154,8 @@ expression:
           | expression "^" expression
 /* прочие типы */
           | manifest_array // Инициация массива - может исспользоваться через переопределение оператора(alias) и быть только правым операндом
-          | reference_method // Вызов функции
-          | reference_object // Ссылка на объект
+          | reference_method %prec REFERENCE_EXPR // Вызов функции
+          | reference_object %prec REFERENCE_EXPR // Ссылка на объект
           | manifest_tuple // Используется аналигично manifest_array
           ;
 
