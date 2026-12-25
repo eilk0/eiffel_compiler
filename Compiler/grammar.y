@@ -263,13 +263,13 @@ inspect_constant: constant_value
 
 /* CLASS DESCRIPTION SECTION */
 
-once_end_section: "once" instruction_list "end"
-                | "once" instruction_list rescue_section "end"
-                ;
+// once_end_section: "once" instruction_list "end"
+//                 | "once" instruction_list rescue_section "end"
+//                 ;
 
-do_end_section: "do" instruction_list "end"
-            | "do" instruction_list rescue_section "end"
-            ;
+// do_end_section: "do" instruction_list "end"
+//             | "do" instruction_list rescue_section "end"
+//             ;
 
 /* контракты */
 /* require - предусловие */
@@ -305,23 +305,28 @@ named_variables_list: identifier_list ":" type semi_opt | named_variables_list i
 
 local_method_variables_opt: %empty | "local" | "local" named_variables_list;
 
-routine_body_section: do_end_section | once_end_section | "deferred" "end";
+routine_section: require_opt local_method_variables_opt routine_body_section ensure_opt rescue_opt "end";
+routine_body_section: "do" instruction_list
+                | "once" instruction_list
+                | "deferred"
+                ;
 
 convert_opt: %empty | "convert";
 
 feature_definition_instruction: identifier_list ":" type  // простое объявление 1+ полей
-            | identifier_list ":" type local_method_variables_opt routine_body_section // Объявление 1+ функции без аргументов
-            | identifier_list "(" ")" ":" type local_method_variables_opt routine_body_section // альтернативное объявление 1+ функции без аргументов
-            | identifier_list "(" named_variables_list ")" ":" type local_method_variables_opt routine_body_section // объявление 1+ функции с аргументами
-            | identifier_list local_method_variables_opt routine_body_section // Объявление 1+ процедуры без аргументов
-            | identifier_list "(" named_variables_list ")" local_method_variables_opt routine_body_section // объявление 1+ процедуры с аргументами
+            | identifier_list ":" type routine_section // Объявление 1+ функции без аргументов
+            | identifier_list "(" ")" ":" type routine_section // альтернативное объявление 1+ функции без аргументов
+            | identifier_list "(" named_variables_list ")" ":" type routine_section // объявление 1+ функции с аргументами
+            | identifier_list routine_section // Объявление 1+ процедуры без аргументов
+            | identifier_list "(" named_variables_list ")" routine_section // объявление 1+ процедуры с аргументами
 
             // Объявления алиасов (перегрузки) отличается только частью: "alias" TYPE_STRING convert_opt
-            | identifier_list "alias" TYPE_STRING convert_opt ":" type local_method_variables_opt routine_body_section // Объявление 1+ функции без аргументов
-            | identifier_list "alias" TYPE_STRING convert_opt "(" ")" ":" type local_method_variables_opt routine_body_section // альтернативное объявление 1+ функции без аргументов
-            | identifier_list "alias" TYPE_STRING convert_opt "(" named_variables_list ")" ":" type local_method_variables_opt routine_body_section // объявление 1+ функции с аргументами
-            | identifier_list "alias" TYPE_STRING convert_opt local_method_variables_opt routine_body_section // Объявление 1+ процедуры без аргументов
-            | identifier_list "alias" TYPE_STRING convert_opt "(" named_variables_list ")" local_method_variables_opt routine_body_section; // объявление 1+ процедуры с аргументами
+            | identifier_list "alias" TYPE_STRING convert_opt ":" type routine_section // Объявление 1+ функции без аргументов
+            | identifier_list "alias" TYPE_STRING convert_opt "(" ")" ":" type routine_section // альтернативное объявление 1+ функции без аргументов
+            | identifier_list "alias" TYPE_STRING convert_opt "(" named_variables_list ")" ":" type routine_section // объявление 1+ функции с аргументами
+            | identifier_list "alias" TYPE_STRING convert_opt routine_section // Объявление 1+ процедуры без аргументов
+            | identifier_list "alias" TYPE_STRING convert_opt "(" named_variables_list ")" routine_section // объявление 1+ процедуры с аргументами
+            ;
 
 constant_value: TYPE_INT /* Константный атрибут класса (значение задаётся литералом) */
               | TYPE_REAL
@@ -488,7 +493,7 @@ multiple_class_features_sections: %empty
                                 | multiple_class_features_sections class_features_section;
 
 /* Полное описание объявления класса */
-class_definition: class_definition_header class_inheritance_section class_constructors_section multiple_class_features_sections "end";
+class_definition: class_definition_header class_inheritance_section class_constructors_section multiple_class_features_sections invariant_opt "end";
 
 
 /* EIFFEL LANGUAGE FILE STRUCTURE */
