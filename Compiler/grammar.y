@@ -85,6 +85,7 @@ void yyerror(const char* s);
 /* Порядок строк %left или %right определяет приоритет оператров: чем номер строки больше, тем больше приоритет этих операций. */
 
 // Приравнивение имеет самый низкий приоритет. Осуществляется в последнюю очередь
+%precedence ASSERTION
 %precedence ":="
 
 /* Вызовы с опущенными скобками менее приоритетны, чем вызовы со скобками (избегание балтающихся параметров) */ 
@@ -296,8 +297,8 @@ rescue_section: KW_RESCUE instruction_list
             ;
 
 assertion: %empty
-        | assertion expression
-        | assertion IDENTIFIER ":" expression
+        | assertion expression %prec ASSERTION
+        | assertion IDENTIFIER ":" expression %prec ASSERTION
         | assertion ";"
         ;
 
